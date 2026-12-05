@@ -142,7 +142,15 @@ function compileSource(project, source, options = {}) {
         : `<shadow type="math_number" id="${randomUUID()}" visible="visible"><field constraints="-Infinity,Infinity,0," allow_text="true" name="NUM">0</field></shadow>`;
     const expression = (node, parent, input, scope = new Set()) => {
       let id;
-      if (node.type === 'number') id = number(node.value);
+      if (node.type === 'callValue') {
+        const parameters = signatures.get(node.name);
+        if (!nativeReturnFunctions.has(node.name) || !parameters || !Array.isArray(node.args) || node.args.length !== parameters.length || JSON.stringify(node.parameters) !== JSON.stringify(parameters)) throw new Error(`Invalid return function call ${node.name}`);
+        id = add('procedures_2_callreturn', {NAME:node.name}, {
+          mutation:`<mutation name="${escapeXml(node.name)}">${parameters.map(name => `<procedures_2_parameter_shadow name="${escapeXml(name)}"/>`).join('')}</mutation>`,
+          shadows:Object.fromEntries(parameters.map((_, index) => [`ARG${index}`, numberShadow('text')])),
+        });
+        node.args.forEach((arg, index) => expression(arg, id, `ARG${index}`, scope));
+      } else if (node.type === 'number') id = number(node.value);
       else if (node.type === 'controllerNumber') {
         if (typeof node.value !== 'number' || !Number.isFinite(node.value))
           throw new Error('Controller values must be finite numbers');
@@ -521,7 +529,11 @@ function compileSource(project, source, options = {}) {
         if (terminalTypes.includes(node.type) && nodeIndex !== nodes.length - 1)
           throw new Error(`${node.type} must be the final statement`);
         let id;
-        if (node.type === 'set') {
+        if (node.type === 'returnValue') {
+          if (!scope.canReturn || nodeIndex !== nodes.length - 1 || !node.value) throw new Error('Return value must terminate a native return function branch');
+          id = add('procedures_2_return_value', {}, {shadows:{VALUE:numberShadow('text')}});
+          expression(node.value, id, 'VALUE', scope);
+        } else if (node.type === 'set') {
           const varId = resolveVariable(node);
           if (!varId || output.variables[varId].type === 'list')
             throw new Error(`Unknown scalar variable ${node.name}`);
@@ -1097,6 +1109,7 @@ function compileSource(project, source, options = {}) {
       chain(nodes || [], parent, connection, scope, inWarp);
     }
     const signatures = new Map();
+    const nativeReturnFunctions = new Set();
     for (const loose of entity.looseParameters || []) {
       const block = loose.block;
       if (
@@ -1136,6 +1149,7 @@ function compileSource(project, source, options = {}) {
       if (signatures.has(fn.name))
         throw new Error(`Duplicate function ${fn.name}`);
       signatures.set(fn.name, fn.parameters);
+      if (fn.returnsValue === true) nativeReturnFunctions.add(fn.name);
     }
     for (const fn of entity.functions || []) {
       const parameterShadows = Object.fromEntries(
@@ -1167,7 +1181,7 @@ function compileSource(project, source, options = {}) {
         fn.body,
         id,
         { type: 'input', input_type: 'statement', input_name: 'STACK' },
-        new Set(fn.parameters),
+        Object.assign(new Set(fn.parameters), {canReturn:fn.returnsValue === true}),
       );
     }
     for (const script of entity.scripts) {

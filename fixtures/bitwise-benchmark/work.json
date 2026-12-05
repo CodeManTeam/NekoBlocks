@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "name": "Byte AND Benchmark",
+  "variables": [
+    { "name": "baselineSum", "value": 0, "visible": true },
+    { "name": "tableSum", "value": 0, "visible": true },
+    { "name": "baselineSeconds", "value": 0, "visible": true },
+    { "name": "tableSeconds", "value": 0, "visible": true },
+    { "name": "benchmarkDone", "value": 0, "visible": true }
+  ],
+  "scenes": [
+    { "name": "Benchmark", "actors": [{ "name": "Runner", "file": "benchmark.kitten.js" }] }
+  ]
+}

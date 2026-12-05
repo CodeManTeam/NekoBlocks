@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "name": "8086 Parity Probe",
+  "variables": [
+    { "name": "Done", "value": 0, "visible": true },
+    { "name": "Cases", "value": 0, "visible": true },
+    { "name": "Errors", "value": 0, "visible": true },
+    { "name": "FirstWord", "value": 0, "visible": true }
+  ],
+  "scenes": [{ "name": "Probe", "actors": [{ "name": "Runner", "file": "probe.kitten.js" }] }]
+}

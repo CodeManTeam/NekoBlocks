@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "Byte and Word Bitwise Probe",
+  "variables": [
+    { "name": "Done", "value": 0, "visible": true },
+    { "name": "Cases", "value": 0, "visible": true },
+    { "name": "Errors", "value": 0, "visible": true },
+    { "name": "FirstA", "value": 0, "visible": true },
+    { "name": "FirstB", "value": 0, "visible": true },
+    { "name": "FirstOperation", "value": 0, "visible": true }
+  ],
+  "scenes": [{ "name": "Probe", "actors": [{ "name": "Runner", "file": "probe.kitten.js" }] }]
+}

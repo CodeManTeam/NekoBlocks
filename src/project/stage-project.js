@@ -1,7 +1,7 @@
 'use strict';
 const { randomUUID } = require('node:crypto');
 const { deflateSync } = require('node:zlib');
-const { compileJavaScriptProject } = require('../compiler/javascript-project');
+const { compileJavaScriptProject, validateCompilerOptions } = require('../compiler/javascript-project');
 const { applyProperties } = require('./project-properties');
 const { applyAssetOperations } = require('./project-assets');
 const { parseMidiDataUrl } = require('./midi-import');
@@ -59,9 +59,10 @@ function createStageProject(config, readSource, readImage) {
   };
   checkKeys(
     config,
-    ['version', 'name', 'size', 'variables', 'scenes', 'midis'],
+    ['version', 'name', 'size', 'variables', 'scenes', 'midis', 'compiler'],
     'project',
   );
+  const compilerOptions = validateCompilerOptions(config.compiler === undefined ? {} : config.compiler);
   if (typeof readSource !== 'function')
     throw new Error('A source reader is required');
   let project = {
@@ -378,8 +379,9 @@ function createStageProject(config, readSource, readImage) {
     entities: entityPatches,
     variables: dataPatches,
   });
+  if (!entries.length && compilerOptions.byteMemories?.length) throw new Error('byteMemories requires at least one script');
   return entries.length
-    ? compileJavaScriptProject(configured, entries)
+    ? compileJavaScriptProject(configured, entries, compilerOptions)
     : configured;
 }
 module.exports = { createStageProject };

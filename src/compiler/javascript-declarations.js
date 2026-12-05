@@ -57,6 +57,22 @@ function collectDeclarations(ast, variables, byName, fail) {
     'deleteListFirst',
     'equals',
     'modulo',
+    'bitAnd8',
+    'bitOr8',
+    'bitXor8',
+    'bitAnd16',
+    'bitOr16',
+    'bitXor16',
+    'evenParity8',
+    'fillBytes',
+    'copyBytes',
+    'readMemoryByte',
+    'writeMemoryByte',
+    'fillMemoryBytes',
+    'copyMemoryBytes',
+    'bitNot16',
+    'shiftLeft16',
+    'shiftRight16',
     'random',
     'sin',
     'cos',
@@ -179,6 +195,7 @@ function collectDeclarations(ast, variables, byName, fail) {
   for (const { node, params } of functions.values())
     if (params.some((name) => reserved.has(name) || functions.has(name)))
       fail(node, 'Function parameters cannot shadow function or API names');
+  functions.reserved = reserved;
   return functions;
 }
 

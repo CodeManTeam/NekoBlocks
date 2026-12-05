@@ -64,6 +64,82 @@ OOP 控制 API `repeat`、`repeatTimes`、`repeatUntil`、`waitUntil` 和 `forev
 
 数值表达式支持一元负号，例如 `-score` 或 `-(x + 1)`，降级为乘以 `-1`。确定为文本的表达式会被拒绝；变量和列表的运行时数值类型需要使用者保证。负零、非有限数值及目标播放器的类型转换行为尚未验收。
 
+实验性字节位运算：`bitAnd8(a, b)`、`bitOr8(a, b)`、`bitXor8(a, b)` 分别计算两个无符号字节的按位与、或、异或。两个实参必须是 0–255 的整数；对明显越界的字面量编译器会报错，变量及其他动态值需要调用者保证范围和类型。它们编译成原生数学和列表积木，并按需在作品中加入一个共享的 65,536 项全局隐藏查找表（`__ctk_bit8_table_v1`）；作品体积和加载开销会上升，已有同名不兼容数据时会拒绝构建。多个实体复用同一张表；不要修改该表。已有作品重新编译时也不会自动清理不再使用的表。仅支持普通脚本，类脚本尚不支持；通用 JavaScript 32 位 `&`、`|`、`^`、`~` 和移位尚未实现。查表不保证更快，编辑器、播放器的结果和性能仍需实测。
+
+`evenParity8(value)` 返回数字 `1`（字节中置位数量为偶数）或 `0`（奇数），可用于 8086 的低字节奇偶标志。参数必须是 `0–255` 的整数；动态值由调用者保证。编译器按需生成 256 项隐藏全局列表 `__ctk_even_parity8_v1`，多个实体共享，遇到同名不兼容数据会拒绝编译；不要修改该列表。语义已对 256 个输入做自动对照，真实编辑器和播放器的加载、运行与性能尚待验证。当前仅支持普通脚本；移除所有调用后不会自动删除旧生成列表。
+
+`bitNot16(value)`、`shiftLeft16(value, count)` 和 `shiftRight16(value, count)` 对无符号 16 位整数取反或逻辑移位，左移丢弃超出 16 位的部分，右移补零。例如 `shiftLeft16(32768, 1)` 为 `0`，`shiftRight16(65535, 1)` 为 `32767`。输入须为 `0–65535` 的整数，移位次数须为 `0–15` 的整数；动态输入和次数由调用者保证。这些不是 JavaScript 的 32 位位运算语义。每个输入表达式只求值一次，生成普通数学积木，目前仅支持普通脚本；编辑器、播放器结果及性能仍待实测。
+
+`bitAnd16(a, b)`、`bitOr16(a, b)`、`bitXor16(a, b)` 对两个无符号 16 位数做位运算，使用同一张字节查表。目前参数只能是 `0–65535` 的整数字面量或普通函数的参数，函数参数的范围由调用者保证。可以在普通函数中写 `result = bitAnd16(a, b)`，再用 `compute(value1, value2)` 传入动态值；函数参数在函数内不可赋值。直接传全局变量、列表读取或随机数等表达式会报错，以避免拆分字节时重复读取变化中的值。编辑器、播放器及并发运行效果和性能尚待验证。
+
+普通脚本支持一类编译期内联数值函数，例如 `function addOffset(a, b) { return (a + 2) * b; }`，可在表达式中使用 `addOffset(x, y)`。函数体必须只有一条 `return`，算术返回表达式只允许数值字面量、参数、负号和 `+ - * / % **`；每个参数必须按声明顺序恰好出现一次。此限制保证展开后不会丢弃、重复或调换实参求值。调用参数应为数值；动态值由调用者保证。编译结果是数学积木，不生成原生函数定义、调用或共享临时变量。局部变量、条件返回、递归、调用其他函数以及通用函数返回值仍不支持；此功能不适用于类脚本。内联后的积木不能还原出原来的函数定义，播放器行为待验证。
+
+也可以定义单参数列表读取函数，例如 `function readByte(address) { return memory[address]; }` 或 `function readNext(address) { return memory[address + 1]; }`，之后在表达式中调用。列表必须是当前实体可访问的唯一名称；地址从零开始，由调用者保证计算后的下标是列表范围内的非负整数。下标允许数值算术，参数必须恰好出现一次。展开结果是一次普通列表读取，不生成共享临时变量；它不提供透明分片或 JavaScript 数组越界语义，列表数据类型由作者保证。此类函数只能直接返回一次列表读取，不能将读取结果与其他运算混合；播放器行为待验证。
+
+`work.json` 可选配置 `"compiler": { "inlineNumericFunctions": false, "lookupTables": false }`，分别禁用内联数值函数和生成查找表的 API；两项默认均为 `true`。关闭查表会拒绝使用 8/16 位查表运算和 `evenParity8`，不影响数学积木实现的移位。此开关不会从已有模板删除此前生成的列表，也不会降低模板本身的体积。新建和导入的项目构建均支持该配置。
+
+实验性原生返回值可通过 `"compiler": { "nativeReturnFunctions": true }` 显式启用，默认关闭。例如：
+
+```js
+function max(a, b) {
+  if (a > b) { return a; } else { return b; }
+}
+onStart(() => { result = max(3, 5); });
+```
+
+启用后，含 `return` 的普通函数编译成原生函数定义、返回值调用和返回积木；每条控制流路径必须返回值，返回函数必须在表达式中使用。允许生成嵌套调用和递归；回调内的 `return`、缺少返回的路径不支持。局部变量需要下面的单独选项，且有递归限制。静态检查和积木结构已测试，但编辑器显示、保存重开、播放器的返回值、递归、并发及性能均未验证；不要在生产作品中依赖这些尚未验证的语义。当前反编译器尚不能转换这些原生返回积木，保留源代码作为修改入口。
+
+普通函数的实验性局部变量可通过 `"compiler": { "functionLocals": true }` 显式启用，默认关闭；需要原生返回值时还应启用 `nativeReturnFunctions`：
+
+```js
+function calculate(a) {
+  let total = a + 1;
+  const extra = 2;
+  if (a > 0) { total += extra; }
+  return total;
+}
+```
+
+局部变量仅允许在函数体顶层用 `let` / `const` 声明，必须初始化，支持在后续语句、分支和循环中读取，`let` 可赋值或更新，`const` 不可重新赋值；声明前读取、重复声明及遮蔽现有变量、参数或 API 会报错。实现使用每个函数及实体各自的隐藏全局变量，调用时重新初始化，而不是独立调用帧。编译器会拒绝涉及含局部变量函数的直接或间接递归；作者必须确保同一个函数不会被多个事件、克隆或嵌套执行并发调用，否则数据可能互相覆盖。生成变量与模板已有数据冲突时构建失败，不自动覆盖或清理。编辑器和播放器的显示、保存及运行行为仍待验证。
+
+实验性分片内存可在 `work.json` 中声明，例如：
+
+```json
+"compiler": {
+  "byteMemories": [{ "name": "ram", "size": 655360, "shardSize": 32768 }]
+}
+```
+
+普通脚本通过语句读取和写入：
+
+```js
+let result = 0;
+function readRam(address) { readMemoryByte("ram", address, result); }
+function writeRam(address, value) { writeMemoryByte("ram", address, value); }
+onStart(() => { writeRam(32768, 123); readRam(32768); });
+```
+
+编译时生成零初始化的普通全局列表，并通过条件积木按零基地址选择分片。`readMemoryByte` 的第三个参数必须是可写标量变量；地址和写入值只能是整数字面量或普通函数参数，动态地址及字节值由调用者分别保证为整数和 0–255 的整数。动态地址小于零或大于等于容量时读取不改变目标变量，写入不执行。分片不对代码作者暴露，但列表仍存在于作品中；不要修改列表长度或直接修改分片数据。读写及函数参数的并发行为、编辑器兼容性和性能均待播放器验证。
+
+`size` 为 1–1048576；`shardSize` 默认 32768，范围 1–100000；每块内存最多 64 片，项目最多 8 块，总容量最多 1048576。配置需要至少一个代码脚本；生成列表与已有变量同名或 ID 冲突时构建失败，不覆盖已有数据。导入模板不会被修改，但若模板本身已包含同名生成列表，须先解决冲突。每次构建以零初始化分片，作品中运行时的数据不会写回项目。当前不支持表达式形式的分片读取。
+
+动态范围填充与复制使用调用者提供的标量临时变量：
+
+```js
+let cursor = 0;
+let byteTemp = 0;
+function fillRam(start, count, value) {
+  fillMemoryBytes("ram", start, count, value, cursor);
+}
+function copyRam(destination, source, count) {
+  copyMemoryBytes("ram", destination, "ram", source, count, cursor, byteTemp);
+}
+```
+
+起点、数量及填充值只能是整数字面量或普通函数参数；动态值必须是整数，数量须非负，填充值须为 0–255。范围越界或数量为负时整次操作跳过，不修改数据或临时变量；数量为零时不修改内存，但可修改 `cursor`。复制支持不同分片内存以及同一内存的重叠区域，按 `memmove` 方向逐项复制。两个临时变量须为不同的可写标量，操作期间会被覆盖，结束后不恢复。不要在并发或嵌套操作中共用临时变量，也不要同时修改相关内存；操作不是原子的。生成的循环逐项执行，官方播放器结果和速度待验证。
+
+性能对照项目位于 `fixtures/bitwise-benchmark/work.json`。运行 `node src/cli/work-project-cli.js build fixtures/bitwise-benchmark/work.json <新文件.bcm4>` 构建（输出必须不存在），在目标编辑器打开并开始。等待 `benchmarkDone` 为 1，检查 `baselineSum` 和 `tableSum` 均为 36864，再记录 `baselineSeconds` 和 `tableSeconds`。两种方法各做 4096 次 `173 & 91`，分批运行；基准还包含相同的循环及赋值开销，并且始终先运行逐位版本，需多次测试、注意预热和计时分辨率。不能用它推断其他操作、16 位运算或完整模拟器的性能。
+
 普通脚本和 OOP 数值表达式支持 `Math.abs(value)`、`Math.sqrt(value)`，分别生成原生绝对值和平方根积木。`Math` 被同名声明或可访问项目变量遮蔽时会报错，可选调用也不支持。参数应为数值；负数平方根、非有限值、负零及目标播放器的类型转换尚未完成实测。其他 `Math` 方法暂不支持。
 
 `+` 映射 Kitten `math_arithmetic` 的 ADD，不保证与 JavaScript 的动态类型转换一致。已知文本、`joinText`、`username` 和 `answer` 不能直接参与 `+`；变量、列表或云数据的类型无法静态确定，需要文本拼接时应显式使用 `joinText`。
@@ -93,6 +169,10 @@ OOP 控制 API `repeat`、`repeatTimes`、`repeatUntil`、`waitUntil` 和 `forev
 ## 列表和云数据
 
 列表使用模板中既有 ID；允许全局列表和当前实体所属的局部列表：`listLength(id)`、`listItem(id, index)`、`appendList(id, value)`、`insertList(id, index, value)`、`deleteListItem(id, index)`、`clearList(id)`。读取和删除正数索引按编辑器代码从 1 开始；0、负数和越界尚未实测。`listFirstValue`、`deleteListFirst` 是兼容别名。
+
+普通脚本还可用已有列表的唯一名称进行零基下标读取和写入，例如 `value = gbMemory[address]`、`gbMemory[address] = value`。它们分别映射为原生列表的第 `address + 1` 项读取和替换，不创建 JavaScript 数组。列表名必须在当前实体可访问且唯一；重名时使用按 ID 指定的 `listItem` / `replaceListItem`。下标必须是列表范围内的非负整数，动态下标由作者保证；越界、负数、稀疏数组和非数值下标的 JavaScript 行为不受支持。下标写入仅支持独立的 `=`，暂不支持 `+=`、`++`、`delete` 和 OOP 类源码中的下标。Kitten 编辑器与播放器中的行为仍需验证。
+
+普通脚本可使用固定范围的 `fillBytes(listRef("memory"), start, count, value)` 和 `copyBytes(listRef("dst"), dstStart, listRef("src"), srcStart, count)`。起点为零基整数字面量，`count` 为 1–256 的整数字面量；填充值可以是 0–255 的整数字面量，或普通函数参数（由调用者保证为字节）。范围必须在列表声明的初始长度内。复制同一列表的重叠区域时按 memmove 方向展开，源内容须由作者保证为字节。调用者还须保证运行时列表长度没有缩短；多条生成的列表积木并非原子操作，其他脚本并发修改相关列表会影响结果。这些 API 在编译期展开为逐项替换积木，数量随长度增长，不支持动态范围、透明分片或 OOP 类脚本，也不保证比手写循环快。播放器结果待验证。
 
 现有公共或私有标量云变量可用 `cloudValue(id)`、`setCloud(id, value)`；现有公共云列表可用 `cloudListLength(id)`、`appendCloudList(id, value)`、`deleteCloudList(id, index)`。类型和 ID 会校验，联网、权限及云数据行为尚未验证。
 

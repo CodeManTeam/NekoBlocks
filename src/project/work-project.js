@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createStageProject } = require('./stage-project');
-const { compileJavaScriptProject } = require('../compiler/javascript-project');
+const { compileJavaScriptProject, validateCompilerOptions } = require('../compiler/javascript-project');
 
 function compileWorkFile(input, options = {}) {
   const inputPath = path.resolve(input);
@@ -17,6 +17,7 @@ function compileWorkFile(input, options = {}) {
   };
   if (options.beforeRead) options.beforeRead(inputPath);
   const config = JSON.parse(fs.readFileSync(inputPath, 'utf8').replace(/^\uFEFF/, ''));
+  const compilerOptions = validateCompilerOptions(config.compiler === undefined ? {} : config.compiler);
   if (config.format === 'kitten4-project' && config.template) {
     if (config.template !== 'template.bcm4') throw new Error('Unsupported imported project template path');
     const templatePath = path.join(path.dirname(inputPath), config.template);
@@ -36,7 +37,8 @@ function compileWorkFile(input, options = {}) {
         entries.push({ kind: entry.kind, id: entry.id, source: read(entry.file, false), label: entry.file });
       }
     }
-    return entries.length ? compileJavaScriptProject(template, entries) : template;
+    if (!entries.length && compilerOptions.byteMemories?.length) throw new Error('byteMemories requires at least one code-mode entity');
+    return entries.length ? compileJavaScriptProject(template, entries, compilerOptions) : template;
   }
   return createStageProject(config, file => read(file, false), file => read(file, true));
 }

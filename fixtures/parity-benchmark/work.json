@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "8086 Parity Benchmark",
+  "variables": [
+    { "name": "Done", "value": 0, "visible": true, "position": { "x": -430, "y": 300 } },
+    { "name": "Phase", "value": 0, "visible": true, "position": { "x": -430, "y": 260 } },
+    { "name": "BaselineSum", "value": 0, "visible": true, "position": { "x": -430, "y": 220 } },
+    { "name": "LookupSum", "value": 0, "visible": true, "position": { "x": -430, "y": 180 } },
+    { "name": "BaselineSeconds", "value": 0, "visible": true, "position": { "x": -430, "y": 140 } },
+    { "name": "LookupSeconds", "value": 0, "visible": true, "position": { "x": -430, "y": 100 } }
+  ],
+  "scenes": [{ "name": "Benchmark", "actors": [{ "name": "Runner", "file": "benchmark.kitten.js" }] }]
+}

@@ -8,6 +8,307 @@ function project() {
   return { variable_order: ['score', 'local'], broadcasts: { scene: [] }, variables: { score: { id: 'score', name: 'score', is_global: true, type: 'any', value: 0 }, local: { id: 'local', name: 'i', is_global: false, current_entity: 'actor', type: 'any', value: 1 } }, theatre: { actors: { actor: { scene: 'scene', block_data_json: { blocks: {}, connections: {}, comments: {} } }, other: { block_data_json: { blocks: { root: { id: 'root', type: 'start_on_click', parent_id: null } }, connections: { root: {} }, comments: {} } } }, scenes: { scene: { block_data_json: { blocks: {}, connections: {}, comments: {} } } } } };
 }
 
+test('16-bit dynamic shifts generate one evaluation per operand', () => {
+  const p = project();
+  for (const op of ['shiftLeft16', 'shiftRight16']) {
+    const source = parseJavaScript(p, 'actors', 'actor', `onStart(() => { score = ${op}(random(0, 65535), random(0, 15)); });`);
+    const output = compileSource(p, source, {scoped:true});
+    const blocks = Object.values(output.theatre.actors.actor.block_data_json.blocks);
+    assert.equal(blocks.filter(block => block.type === 'random').length, 2);
+    assert.ok(blocks.some(block => block.type === 'math_arithmetic' && block.fields.OP === 'POWER'));
+    assert.throws(() => parseJavaScript(p, 'actors', 'actor', `onStart(() => { score = ${op}(1, 16); });`), /shift count from 0 to 15/);
+  }
+});
+
+test('single-return arithmetic functions inline without shared state or repeated arguments', () => {
+  const p = project();
+  const source = parseJavaScript(p, 'actors', 'actor', 'function combine(a, b) { return (a + 2) * b; } onStart(() => { score = combine(random(0, 10), random(0, 10)); });');
+  assert.equal(source.entities[0].functions, undefined);
+  const output = compileSource(p, source, {scoped:true});
+  const blocks = Object.values(output.theatre.actors.actor.block_data_json.blocks);
+  assert.equal(blocks.filter(block => block.type === 'random').length, 2);
+  assert.ok(!blocks.some(block => block.type === 'procedures_2_callnoreturn'));
+  for (const declaration of ['function f(a) { return a + a; }', 'function f(a, b) { return b - a; }', 'function f(a, b) { return a; }', 'function f(a) { return random(0, a); }']) {
+    assert.throws(() => parseJavaScript(p, 'actors', 'actor', declaration), /exactly once in declaration order/);
+  }
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'function f(a) { return a + 1; } onStart(() => { f(1); });'), /must be used as a value/);
+});
+
+test('experimental native return functions build calls and returns on every branch', () => {
+  const p = project();
+  const source = parseJavaScript(p, 'actors', 'actor', 'function max(a, b) { if (a > b) { return a; } else { return b; } } onStart(() => { score = max(random(0, 10), i); });', {nativeReturnFunctions:true});
+  assert.equal(source.entities[0].functions[0].returnsValue, true);
+  assert.equal(source.entities[0].scripts[0].body[0].value.type, 'callValue');
+  const output = compileSource(p, source, {scoped:true});
+  const blocks = Object.values(output.theatre.actors.actor.block_data_json.blocks);
+  assert.equal(blocks.filter(block => block.type === 'procedures_2_callreturn').length, 1);
+  assert.equal(blocks.filter(block => block.type === 'procedures_2_return_value').length, 2);
+  assert.equal(blocks.filter(block => block.type === 'random').length, 1);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'function f(a) { if (a > 0) { return 1; } }', {nativeReturnFunctions:true}), /return a value on every path/);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'function f(a) { return a; } onStart(() => { f(1); });', {nativeReturnFunctions:true}), /must be used as a value/);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'function f(a) { repeat(1, () => { return a; }); return a; }', {nativeReturnFunctions:true}), /Returning from callbacks/);
+  const recursive = parseJavaScript(p, 'actors', 'actor', 'function f(a) { if (a > 0) { return f(a - 1); } else { return 0; } } onStart(() => { score = f(2); });', {nativeReturnFunctions:true});
+  assert.doesNotThrow(() => compileSource(p, recursive, {scoped:true}));
+  const { createStageProject } = require('../src/project/stage-project');
+  const config = {version:1, compiler:{nativeReturnFunctions:true}, scenes:[{name:'Scene',actors:[{name:'Actor',file:'actor.js'}]}]};
+  assert.doesNotThrow(() => createStageProject(config, () => 'let score = 0; function f(a) { return a + a; } onStart(() => { score = f(2); });'));
+});
+
+test('opt-in function locals compile to explicit shared storage and reject recursion', () => {
+  const p = project();
+  const options = {nativeReturnFunctions:true, functionLocals:true};
+  const code = 'function f(a) { let t = a + 1; const k = 2; if (a > 0) { t += k; } return t; } onStart(() => { score = f(3); });';
+  const source = parseJavaScript(p, 'actors', 'actor', code, options);
+  const locals = source.variables.filter(variable => variable.name.startsWith('__ctk_local_'));
+  assert.equal(locals.length, 2);
+  const fn = source.entities[0].functions[0];
+  assert.equal(fn.body[0].type, 'set');
+  assert.equal(fn.body.at(-1).value.variableId, locals[0].id);
+  const output = compileSource(p, source, {scoped:true});
+  assert.ok(locals.every(local => output.variables[local.id]?.is_global));
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'function f(a) { const t = a; t = 1; return t; }', options), /Cannot assign to const local/);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'function f(a) { let t = t + a; return t; }', options), /used before initialization/);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'function f(a) { let t = a; if (a > 0) { return f(a - 1); } else { return t; } }', options), /cannot be recursive/);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'function f(a) { let t = a; return g(a); } function g(a) { return f(a); }', options), /cannot be recursive/);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'function f(a) { if (a > 0) { let t = 1; } return a; }', options), /Function locals must be declared/);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', code, {nativeReturnFunctions:true}), /Unsupported statement/);
+  assert.throws(() => parseJavaScript(output, 'actors', 'actor', code, options), /conflicts with existing data/);
+});
+
+test('inline list reader evaluates its address once and resolves the original list', () => {
+  const p = project();
+  p.variables.memory = {id:'memory', name:'memory', is_global:true, type:'list', value:[11,22]};
+  p.variable_order.push('memory');
+  const source = parseJavaScript(p, 'actors', 'actor', 'function readByte(address) { return memory[address]; } onStart(() => { score = readByte(random(0, 1)); });');
+  const read = source.entities[0].scripts[0].body[0].value;
+  assert.equal(read.type, 'listValue');
+  assert.equal(read.variableId, 'memory');
+  assert.equal(read.index.left.type, 'random');
+  assert.equal(read.index.right.value, 1);
+  const output = compileSource(p, source, {scoped:true});
+  const blocks = Object.values(output.theatre.actors.actor.block_data_json.blocks);
+  assert.equal(blocks.filter(block => block.type === 'random').length, 1);
+  assert.equal(blocks.filter(block => block.type === 'lists_get_value').length, 1);
+  const offset = parseJavaScript(p, 'actors', 'actor', 'function readNext(a) { return memory[a + 1]; } onStart(() => { score = readNext(random(0, 1)); });');
+  const offsetRead = offset.entities[0].scripts[0].body[0].value;
+  assert.equal(offsetRead.index.left.left.type, 'random');
+  assert.equal(offsetRead.index.left.right.value, 1);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'function readTwice(a) { return memory[a + a]; }'), /exactly once/);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'function readByte(a, b) { return memory[a] + b; }'), /exactly once/);
+  p.variables.other = {id:'other', name:'memory', is_global:true, type:'list', value:[0]};
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'function readByte(a) { return memory[a]; }'), /uniquely named accessible list/);
+});
+
+test('work project compiler options control optional expansions', () => {
+  const { createStageProject } = require('../src/project/stage-project');
+  const config = {version:1, name:'Options', scenes:[{name:'Scene', actors:[{name:'Actor', file:'actor.js'}]}]};
+  const inline = 'function add(a) { return a + 1; } onStart(() => { changeX(add(2)); });';
+  assert.doesNotThrow(() => createStageProject(config, () => inline));
+  assert.throws(() => createStageProject({...config, compiler:{inlineNumericFunctions:false}}, () => inline), /Inline numeric functions are disabled/);
+  assert.throws(() => createStageProject({...config, compiler:{lookupTables:false}}, () => 'onStart(() => { changeX(bitAnd8(1, 2)); });'), /lookup tables are disabled/);
+  assert.doesNotThrow(() => createStageProject({...config, compiler:{lookupTables:false}}, () => 'onStart(() => { changeX(shiftLeft16(1, 2)); });'));
+  assert.throws(() => createStageProject({...config, compiler:{lookupTables:'false'}}, () => inline), /boolean/);
+  assert.throws(() => createStageProject({...config, compiler:{unknown:true}}, () => inline), /compiler must contain/);
+});
+
+test('sharded byte memory builds native lists and chooses the correct shard', () => {
+  const { createStageProject } = require('../src/project/stage-project');
+  const options = {byteMemories:[{name:'ram',size:10,shardSize:4}]};
+  const config = {version:1,name:'Memory',compiler:options,scenes:[{name:'Scene',actors:[{name:'Actor',file:'actor.js'}]}]};
+  const code = 'let result = 0; function store(a, v) { writeMemoryByte("ram", a, v); } function load(a) { readMemoryByte("ram", a, result); } onStart(() => { store(4, 7); load(4); });';
+  const output = createStageProject(config, () => code);
+  assert.deepEqual([0,1,2].map(i => output.variables[`__ctk_memory_ram_${i}`].value.length), [4,4,2]);
+  const actor = Object.values(output.theatre.actors)[0];
+  const blocks = Object.values(actor.block_data_json.blocks);
+  assert.equal(blocks.filter(block => block.type === 'lists_replace').length, 3);
+  assert.equal(blocks.filter(block => block.type === 'lists_get_value').length, 3);
+  const actorId = Object.keys(output.theatre.actors)[0];
+  const program = parseJavaScript(output, 'actors', actorId, code, options);
+  const functions = program.entities[0].functions;
+  const memory = [Array(4).fill(0), Array(4).fill(0), Array(2).fill(0)];
+  let address = 0, byte = 0, result = -1;
+  const evalNode = node => {
+    if (node.type === 'number') return node.value;
+    if (node.type === 'parameter') return node.name === 'a' ? address : byte;
+    if (node.type === 'binary') return node.operator === 'ADD' ? evalNode(node.left) + evalNode(node.right) : evalNode(node.left) - evalNode(node.right);
+    if (node.type === 'compare') return node.operator === 'GTE' ? evalNode(node.left) >= evalNode(node.right) : evalNode(node.left) < evalNode(node.right);
+    if (node.type === 'listValue') return memory[Number(node.variableId.at(-1))][evalNode(node.index) - 1];
+    throw new Error(`Unexpected ${node.type}`);
+  };
+  const execute = body => body.forEach(node => {
+    if (node.type === 'if') execute(evalNode(node.test) ? node.then : node.else || []);
+    else if (node.type === 'set') result = evalNode(node.value);
+    else if (node.type === 'replaceListItem') memory[Number(node.list.variableId.at(-1))][evalNode(node.index) - 1] = evalNode(node.value);
+    else throw new Error(`Unexpected ${node.type}`);
+  });
+  for (const i of [0,3,4,7,8,9]) { address = i; byte = i + 40; execute(functions[0].body); result = -1; execute(functions[1].body); assert.equal(result, byte); }
+  for (const i of [-1,10]) { address = i; result = -1; execute(functions[1].body); assert.equal(result, -1); }
+  assert.throws(() => parseJavaScript(output, 'actors', actorId, 'onStart(() => { readMemoryByte("ram", random(0, 9), result); });', options), /function parameter/);
+  assert.throws(() => createStageProject({...config,compiler:{byteMemories:[{name:'ram',size:100,shardSize:1}]}}, () => code), /at most 64 shards/);
+  const { compileJavaScriptProject } = require('../src/compiler/javascript-project');
+  const before = JSON.stringify(output.variables.__ctk_memory_ram_0);
+  assert.throws(() => compileJavaScriptProject(output, [{kind:'actors',id:actorId,source:code}], options), /conflicts with existing data/);
+  assert.equal(JSON.stringify(output.variables.__ctk_memory_ram_0), before);
+});
+
+test('dynamic sharded fill and overlapping copy preserve boundaries', () => {
+  const { createStageProject } = require('../src/project/stage-project');
+  const options = {byteMemories:[{name:'ram',size:10,shardSize:4}]};
+  const config = {version:1,name:'Memory',compiler:options,scenes:[{name:'Scene',actors:[{name:'Actor',file:'actor.js'}]}]};
+  const code = 'let cursor = 0; let temp = 0; function fill(a, n, v) { fillMemoryBytes("ram", a, n, v, cursor); } function copy(d, s, n) { copyMemoryBytes("ram", d, "ram", s, n, cursor, temp); } onStart(() => { fill(2, 5, 9); copy(3, 1, 4); });';
+  const output = createStageProject(config, () => code);
+  const actorId = Object.keys(output.theatre.actors)[0];
+  const program = parseJavaScript(output, 'actors', actorId, code, options);
+  const [fill, copy] = program.entities[0].functions;
+  let lists = [[0,1,2,3],[4,5,6,7],[8,9]], vars = {cursor:0,temp:0}, params = {};
+  const evaluate = node => {
+    if (node.type === 'number') return node.value;
+    if (node.type === 'parameter') return params[node.name];
+    if (node.type === 'variable') return vars[node.name];
+    if (node.type === 'listValue') return lists[Number(node.variableId.at(-1))][evaluate(node.index)-1];
+    if (node.type === 'binary') return node.operator === 'ADD' ? evaluate(node.left)+evaluate(node.right) : evaluate(node.left)-evaluate(node.right);
+    if (node.type === 'compare') return ({GTE:(a,b)=>a>=b,LTE:(a,b)=>a<=b,LT:(a,b)=>a<b,GT:(a,b)=>a>b})[node.operator](evaluate(node.left),evaluate(node.right));
+    throw new Error(`Unexpected ${node.type}`);
+  };
+  const execute = body => body.forEach(node => {
+    if (node.type === 'if') execute(evaluate(node.test) ? node.then : node.else || []);
+    else if (node.type === 'set') vars[node.name] = evaluate(node.value);
+    else if (node.type === 'change') vars[node.name] += evaluate(node.value);
+    else if (node.type === 'repeat') { const times = evaluate(node.times); for (let i=0; i<times; i++) execute(node.body); }
+    else if (node.type === 'replaceListItem') lists[Number(node.list.variableId.at(-1))][evaluate(node.index)-1] = evaluate(node.value);
+    else throw new Error(`Unexpected ${node.type}`);
+  });
+  params={a:2,n:5,v:99}; execute(fill.body); assert.deepEqual(lists.flat(), [0,1,99,99,99,99,99,7,8,9]);
+  lists=[[0,1,2,3],[4,5,6,7],[8,9]]; params={d:3,s:1,n:6}; execute(copy.body); assert.deepEqual(lists.flat(), [0,1,2,1,2,3,4,5,6,9]);
+  lists=[[0,1,2,3],[4,5,6,7],[8,9]]; params={d:1,s:3,n:6}; execute(copy.body); assert.deepEqual(lists.flat(), [0,3,4,5,6,7,8,7,8,9]);
+  lists=[[0,1,2,3],[4,5,6,7],[8,9]]; params={d:8,s:0,n:3}; execute(copy.body); assert.deepEqual(lists.flat(), [0,1,2,3,4,5,6,7,8,9]);
+  assert.throws(() => parseJavaScript(output, 'actors', actorId, 'let cursor = 0; function f(a,n) { copyMemoryBytes("ram",a,"ram",a,n,cursor,cursor); }', options), /distinct scratch/);
+});
+
+test('imported work projects apply compiler options without mutating their template', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { compileWorkFile } = require('../src/project/work-project');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ctk-options-'));
+  try {
+    const template = JSON.stringify(project());
+    fs.writeFileSync(path.join(root, 'template.bcm4'), template);
+    fs.writeFileSync(path.join(root, 'actor.js'), 'onStart(() => { score = bitAnd8(1, 2); });');
+    const config = {format:'kitten4-project', template:'template.bcm4', compiler:{lookupTables:false}, entities:[{kind:'actors',id:'actor',mode:'code',file:'actor.js'}]};
+    const work = path.join(root, 'work.json');
+    fs.writeFileSync(work, JSON.stringify(config));
+    assert.throws(() => compileWorkFile(work), /lookup tables are disabled/);
+    assert.equal(fs.readFileSync(path.join(root, 'template.bcm4'), 'utf8'), template);
+    config.compiler.lookupTables = true;
+    fs.writeFileSync(work, JSON.stringify(config));
+    assert.ok(compileWorkFile(work).variables.__ctk_bit8_table_v1);
+  } finally {
+    fs.rmSync(root, {recursive:true, force:true});
+  }
+});
+
+test('16-bit bitwise functions combine byte lookups and reject unstable inputs', () => {
+  const p = project();
+  const source = parseJavaScript(p, 'actors', 'actor', 'function compute(a, b) { score = bitAnd16(a, b); score = bitOr16(a, b); score = bitXor16(a, b); } onStart(() => { compute(score, i); });');
+  const table = source.variables.find(v => v.id === '__ctk_bit8_table_v1').initial;
+  const expressions = source.entities[0].functions[0].body.map(statement => statement.value);
+  let a = 0, b = 0;
+  const evaluate = node => {
+    if (node.type === 'number') return node.value;
+    if (node.type === 'parameter') return node.name === 'a' ? a : b;
+    if (node.type === 'listValue') return table[evaluate(node.index) - 1];
+    if (node.type === 'modulo') return evaluate(node.left) % evaluate(node.right);
+    if (node.type === 'mathRound') return Math.floor(evaluate(node.value));
+    if (node.type === 'binary') return ({ADD:(x,y)=>x+y,MULTIPLY:(x,y)=>x*y,DIVIDE:(x,y)=>x/y})[node.operator](evaluate(node.left), evaluate(node.right));
+    throw new Error(`Unexpected ${node.type}`);
+  };
+  for (a = 0; a < 65536; a++) {
+    b = (a * 251 + 0x8101) & 65535;
+    assert.equal(evaluate(expressions[0]), a & b);
+    assert.equal(evaluate(expressions[1]), a | b);
+    assert.equal(evaluate(expressions[2]), a ^ b);
+  }
+  const output = compileSource(p, source, {scoped:true});
+  assert.equal(Object.values(output.theatre.actors.actor.block_data_json.blocks).filter(block => block.type === 'lists_get_value').length, 6);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = bitAnd16(score, 1); });'), /immutable function parameter/);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = bitAnd16(random(0, 65535), 1); });'), /immutable function parameter/);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = bitAnd16(65536, 1); });'), /0–65535/);
+});
+
+test('16-bit dynamic shifts match unsigned word results across all inputs', () => {
+  const p = project();
+  const source = parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = shiftLeft16(score, i); score = shiftRight16(score, i); });');
+  const [left, right] = source.entities[0].scripts[0].body.map(statement => statement.value);
+  let word = 0, count = 0;
+  const evaluate = node => {
+    if (node.type === 'number') return node.value;
+    if (node.type === 'variable') return node.name === 'score' ? word : count;
+    if (node.type === 'mathRound') return Math.floor(evaluate(node.value));
+    if (node.type === 'modulo') return evaluate(node.left) % evaluate(node.right);
+    if (node.type === 'binary') return ({MULTIPLY:(a,b)=>a*b,DIVIDE:(a,b)=>a/b,POWER:(a,b)=>a**b})[node.operator](evaluate(node.left), evaluate(node.right));
+    throw new Error(`Unexpected ${node.type}`);
+  };
+  for (count = 0; count < 16; count++) for (word = 0; word < 65536; word++) {
+    assert.equal(evaluate(left), (word << count) & 65535);
+    assert.equal(evaluate(right), word >>> count);
+  }
+});
+
+test('zero-based list indexing reads and writes a uniquely named accessible list', () => {
+  const p = project();
+  p.variables.memory = { id:'memory', name:'memory', type:'list', is_global:true, value:[10,20] };
+  p.variable_order.push('memory');
+  const program = parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = memory[0]; memory[i] = score + 1; });');
+  const [read, write] = program.entities[0].scripts[0].body;
+  assert.equal(read.value.type, 'listValue');
+  assert.equal(read.value.variableId, 'memory');
+  assert.equal(read.value.index.left.value, 0);
+  assert.equal(read.value.index.right.value, 1);
+  assert.equal(write.type, 'replaceListItem');
+  assert.equal(write.list.variableId, 'memory');
+  assert.equal(write.index.right.value, 1);
+  const output = compileSource(p, program, { scoped:true });
+  const types = Object.values(output.theatre.actors.actor.block_data_json.blocks).map(block => block.type);
+  assert.ok(types.includes('lists_get_value'));
+  assert.ok(types.includes('lists_replace'));
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = memory[-1]; });'), /non-negative integer/);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { memory[0] += 1; });'), /supports only =/);
+  p.variables.other = { id:'other', name:'memory', type:'list', is_global:true, value:[] };
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = memory[0]; });'), /Ambiguous list name/);
+});
+
+test('fixed byte operations generate bounded fills and memmove ordering', () => {
+  const p = project();
+  p.variables.memory = {id:'memory', name:'memory', is_global:true, type:'list', value:[0,1,2,3,4,5]};
+  p.variable_order.push('memory');
+  const compile = code => parseJavaScript(p, 'actors', 'actor', `onStart(() => { ${code} });`);
+  const run = program => {
+    const bytes = p.variables.memory.value.slice();
+    for (const item of program.entities[0].scripts[0].body) {
+      bytes[item.index.value - 1] = item.value.type === 'number' ? item.value.value : bytes[item.value.index.value - 1];
+    }
+    return bytes;
+  };
+  assert.deepEqual(run(compile('fillBytes(listRef("memory"), 1, 3, 255);')), [0,255,255,255,4,5]);
+  const right = compile('copyBytes(listRef("memory"), 2, listRef("memory"), 0, 4);');
+  assert.deepEqual(run(right), [0,1,0,1,2,3]);
+  assert.deepEqual(run(compile('copyBytes(listRef("memory"), 0, listRef("memory"), 2, 4);')), [2,3,4,5,4,5]);
+  const output = compileSource(p, right, {scoped:true});
+  const blocks = Object.values(output.theatre.actors.actor.block_data_json.blocks);
+  assert.equal(blocks.filter(block => block.type === 'lists_replace').length, 4);
+  assert.equal(blocks.filter(block => block.type === 'lists_get_value').length, 4);
+  assert.throws(() => compile('fillBytes(listRef("memory"), 4, 3, 1);'), /range exceeds/);
+  assert.throws(() => compile('fillBytes(listRef("memory"), 0, 257, 1);'), /count must be/);
+  assert.throws(() => compile('fillBytes(listRef("memory"), score, 2, 1);'), /integer literal/);
+  assert.throws(() => compile('fillBytes(listRef("memory"), 0, 2, 256);'), /value must be/);
+  assert.throws(() => compile('fillBytes(listRef("memory"), 0, 2, score);'), /value must be/);
+  const parameterFill = parseJavaScript(p, 'actors', 'actor', 'function clearByte(v) { fillBytes(listRef("memory"), 0, 3, v); } onStart(() => { clearByte(score); });');
+  assert.deepEqual(parameterFill.entities[0].functions[0].body.map(item => item.value.type), ['parameter', 'parameter', 'parameter']);
+  const compiledFill = compileSource(p, parameterFill, {scoped:true});
+  assert.equal(Object.values(compiledFill.theatre.actors.actor.block_data_json.blocks).filter(block => block.type === 'lists_replace').length, 3);
+});
+
 test('JavaScript preserves existing null scalar values when compiling scoped changes', () => {
   const p = project(); p.variables.score.value = null;
   const source = parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = 2; });');
@@ -43,6 +344,13 @@ test('supports explicit local variable IDs and reports line and column for unsup
   assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { if ((score > 0) && 1) {} });'), /Conditions require a comparison/);
   const booleanSource = parseJavaScript(p, 'actors', 'actor', 'onStart(() => { if (equals(score, 1) || score > 2) { penUp(); } });');
   assert.equal(booleanSource.entities[0].scripts[0].body[0].else[0].test.type, 'compare');
+});
+
+test('unsupported syntax diagnostics identify the construct and suggest alternatives', () => {
+  const p = project();
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => {\n while (true) {}\n});'), /2:2: Unsupported statement \(WhileStatement\).*repeatUntil/);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = score === 1; });'), /Unsupported expression \(BinaryExpression\).*===.*equals/);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = score > 1 ? 1 : 0; });'), /ConditionalExpression.*if\/else/);
 });
 
 test('keyboard and mouse sensors compile as boolean conditions', () => {
