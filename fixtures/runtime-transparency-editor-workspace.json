@@ -1,0 +1,102 @@
+{
+  "blocks": {
+    "1b5ccd7f-a27c-5648-ac63-cf03f4fa9c5c": {
+      "type": "start_on_click",
+      "id": "1b5ccd7f-a27c-5648-ac63-cf03f4fa9c5c",
+      "is_shadow": false,
+      "collapsed": false,
+      "disabled": false,
+      "deletable": true,
+      "movable": true,
+      "editable": true,
+      "visible": "visible",
+      "location": [
+        40,
+        64
+      ],
+      "shadows": {},
+      "fields": {},
+      "field_constraints": {},
+      "field_extra_attr": {},
+      "comment": null,
+      "mutation": "",
+      "parent_id": null,
+      "is_output": null
+    },
+    "27a98213-fbfd-5e63-a591-614da442c4ad": {
+      "type": "self_set_effect_2",
+      "id": "27a98213-fbfd-5e63-a591-614da442c4ad",
+      "is_shadow": false,
+      "collapsed": false,
+      "disabled": false,
+      "deletable": true,
+      "movable": true,
+      "editable": true,
+      "visible": "visible",
+      "location": [
+        0,
+        0
+      ],
+      "shadows": {
+        "val": "<shadow type=\"math_number\" id=\"28715e2b-ed4c-5fe6-afaa-293b44580fe7\"><field constraints=\"0,100,0,\" name=\"NUM\">50</field></shadow>"
+      },
+      "fields": {
+        "scope": "1"
+      },
+      "field_constraints": {},
+      "field_extra_attr": {},
+      "comment": null,
+      "mutation": "",
+      "parent_id": "1b5ccd7f-a27c-5648-ac63-cf03f4fa9c5c",
+      "is_output": null
+    },
+    "28715e2b-ed4c-5fe6-afaa-293b44580fe7": {
+      "type": "controller_shadow",
+      "id": "28715e2b-ed4c-5fe6-afaa-293b44580fe7",
+      "is_shadow": true,
+      "collapsed": false,
+      "disabled": false,
+      "deletable": true,
+      "movable": true,
+      "editable": true,
+      "visible": "visible",
+      "location": [
+        0,
+        0
+      ],
+      "shadows": {},
+      "fields": {
+        "NUM": "50"
+      },
+      "field_constraints": {
+        "NUM": {
+          "min": 0,
+          "max": 100,
+          "precision": 0,
+          "mod": null
+        }
+      },
+      "field_extra_attr": {},
+      "comment": null,
+      "mutation": "",
+      "parent_id": "27a98213-fbfd-5e63-a591-614da442c4ad",
+      "is_output": null
+    }
+  },
+  "connections": {
+    "1b5ccd7f-a27c-5648-ac63-cf03f4fa9c5c": {
+      "27a98213-fbfd-5e63-a591-614da442c4ad": {
+        "type": "next"
+      }
+    },
+    "27a98213-fbfd-5e63-a591-614da442c4ad": {
+      "28715e2b-ed4c-5fe6-afaa-293b44580fe7": {
+        "type": "input",
+        "input_type": "value",
+        "input_name": "val"
+      }
+    },
+    "28715e2b-ed4c-5fe6-afaa-293b44580fe7": {}
+  },
+  "comments": {}
+}

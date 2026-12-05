@@ -1,0 +1,19 @@
+onStart(() => {
+physicsSelfEnablePhysics();
+physicsSelfDisablePhysics();
+physicsSetActorAs("attend_physics_world");
+physicsAllowRotate("1");
+physicsSetGravity(12,12);
+physicsSetGravityByOrientation(12);
+physicsSelfSetBoundary("not_bound");
+physicsSelfSetMass(12);
+physicsSelfSetDensity(12);
+physicsSelfSetFriction(12);
+physicsSelfSetRestitution(12);
+physicsSelfTexture("origin");
+wait(physicsGetPhysicsProperty("__self","speed"));
+physicsSetVelocity(12,12);
+physicsSetVelocityByVector(12,12);
+physicsSetForce(12,12);
+physicsSetForceByVector(12,12);
+});

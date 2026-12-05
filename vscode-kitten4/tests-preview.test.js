@@ -1,0 +1,22 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { restorePreviewAssets } = require('./preview-assets');
+
+test('restores missing image and sound references without mutating the project', () => {
+  const original = { theatre: { styles: { a: { id: 'a', name: 'costume', url: 'data:image/png;base64,abc', cdn_url: 'https://example.com/a' } } }, audio: { b: { id: 'b', name: 'sound', url: 'data:audio/wav;base64,abc' } } };
+  const snapshot = { theatre: { styles: { a: { id: 'a', name: 'costume', url: '', cdn_url: '' } } }, audio: { b: { id: 'b', name: 'sound', url: '' } } };
+  const restored = restorePreviewAssets(snapshot, original);
+  assert.equal(restored.theatre.styles.a.url, original.theatre.styles.a.url);
+  assert.equal(restored.audio.b.url, original.audio.b.url);
+  assert.equal(snapshot.theatre.styles.a.url, '');
+});
+
+test('does not restore a deleted, renamed, or replaced asset', () => {
+  const original = { theatre: { styles: { a: { id: 'a', name: 'old', url: 'original' }, b: { id: 'b', name: 'same', url: 'old' } } } };
+  const snapshot = { theatre: { styles: { a: { id: 'a', name: 'new', url: '' }, b: { id: 'b', name: 'same', url: 'new' } } } };
+  const restored = restorePreviewAssets(snapshot, original);
+  assert.equal(restored.theatre.styles.a.url, '');
+  assert.equal(restored.theatre.styles.b.url, 'new');
+  assert.equal(restored.theatre.styles.c, undefined);
+});

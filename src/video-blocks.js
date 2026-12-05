@@ -1,0 +1,8 @@
+'use strict';
+const specs={playVideo:{block:'play_video'},playVideoAndWait:{block:'play_video_until_end'},pauseVideo:{block:'continue_pause_video',field:'option',value:'pause'},resumeVideo:{block:'continue_pause_video',field:'option',value:'continue'},showVideo:{block:'show_hide_video',field:'display',value:'show'},hideVideo:{block:'show_hide_video',field:'display',value:'hide'}};
+const reserved=Object.keys(specs),forbiddenInWarp=['playVideo'];
+function valid(project,id){return typeof id==='string' && !!project.theatre?.videos?.[id];}
+function parseStatement(name,args,ctx){if(!Object.hasOwn(specs,name))return;if(args.length!==1||args[0].type!=='Literal'||!valid(ctx.project,args[0].value))ctx.fail(ctx.node,`${name} requires an existing video ID`);return {type:name,id:args[0].value};}
+function compileStatement(node,ctx){if(!Object.hasOwn(specs,node.type))return;if(!valid(ctx.project,node.id))throw new Error(`${node.type} requires an existing video ID`);const spec=specs[node.type];return ctx.add(spec.block,{video:node.id,...(spec.field?{[spec.field]:spec.value}:{})});}
+function decompileStatement(id,ctx){const b=ctx.block,entry=Object.entries(specs).find(([,s])=>s.block===b.type && (!s.field || b.fields?.[s.field]===s.value));if(!entry)return;const [type,spec]=entry;if(Object.keys(b.fields||{}).length!==(spec.field?2:1)||!valid(ctx.project,b.fields.video)||(b.mutation||'')!==''||Object.keys(b.shadows||{}).length||b.is_output!==null||ctx.children(id).some(c=>c.type==='input'))ctx.failBlock(id,'invalid video block schema or resource');return {type,id:b.fields.video};}
+module.exports={reserved,forbiddenInWarp,parseStatement,compileStatement,decompileStatement};

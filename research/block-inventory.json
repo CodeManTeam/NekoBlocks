@@ -1,0 +1,1263 @@
+{
+  "method": "Static scan of literal Blockly definitions; dynamic definitions may be missed. Compiler mentions are candidates, not proof of support.",
+  "count": 314,
+  "mentioned": 68,
+  "items": [
+    {
+      "type": "add_width_height_scale",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "add_width_height_scale_2",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "ai_lab_add_data",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "ai_lab_classify",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "ai_lab_predict_confidence",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "allow_rotate",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "ask_and_choose",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "auto_player_actor_die",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "auto_player_actor_is_dead",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "auto_player_init_new_model",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "auto_player_make_decision",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "auto_player_on_ai_ready",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "auto_player_record_features_for_action",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "auto_player_record_score_and_delete_actor",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "auto_player_run_game_ai",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "auto_player_set_action",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "auto_player_set_feature",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "auto_player_train_save_restart",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "auto_player_use_model_supervised",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "auto_player_use_model_unsupervised",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "backdrop_on_change",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "break",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "broadcast_input",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "calculate",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "capture_or_upload_face_pic",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "change_cloud_variable",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "change_variable",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "change_volume_or_rate",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "change_volume_or_rate_2",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "check_hidden",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "check_key",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "check_running_device",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "check_screen",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "check_sence",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "clear_drawing",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "clone",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "cloud_lists_append",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "cloud_lists_get",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "cloud_lists_index_of",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "cloud_lists_insert_value",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "cloud_lists_is_exist",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "cloud_lists_length",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "cloud_variables_get",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "cloud_variables_set",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "connected_users_get",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "continue_pause_video",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "convert_type",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "create_stage_dialog",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "display_recognition_result",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "dispose",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "dispose_clone",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "divisible_by",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "enable_voice_detection",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_2",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_3",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "get_answer",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "get_any_midis",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_audios",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_camera_data",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_choice",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_choice_index",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_choice_or_index",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_clone_index_property",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_clone_num",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_current_clone_index",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_current_costume",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "get_current_scene",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "get_emotion",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_emotion_result",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "get_excel",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_face_age",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "get_face_shape",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_face_shape_result",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "get_gender",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_glasses",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_midis",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_mobile_rocker_value",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_mobile_slope_value",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_mouse_info",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "get_notes",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_orientation",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_physics_property",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_recognition_result",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_running_device",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_sensing_current_scene",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_stage_info",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_time",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "get_timer",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_voice_answer",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_voice_volume",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_whole_audios",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "get_whole_midis",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "hide_ranking",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "hide_variable",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "image_stamp",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "incompatible_block",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "incompatible_output_block",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "is_ranking_show_hide",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "lists_append",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "lists_copy",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "lists_get",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "lists_index_of",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "lists_insert_value",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "lists_is_exist",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "lists_length",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "logic_boolean",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "logic_compare",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "logic_negate",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "logic_operation",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "math_arithmetic",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "math_modulo",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "math_number_property",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "math_round",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "math_single",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "midi_get",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "midi_play_note",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "midi_play_num_note",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "midi_wait",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "mirror",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "ml_predict",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "ml_probability",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "ml_result",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "ml_train",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "mobile_vibrate",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "mouse_down",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "on_keydown",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "on_midimusic_play_columns",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "on_midimusic_play_note",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "on_mobile_click_btn",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "on_mobile_shake",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "on_mobile_slide",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "on_mobile_slope",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "on_running_group_activated",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "on_shake",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "on_swipe",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "on_tilt",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "pen_begin_path",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "pen_close_path",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "physics2_allow_rotate",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "physics2_enable_force",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "physics2_forbid_bump_with",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "physics2_get_property",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "physics2_set_actor_as",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "physics2_set_boundary",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "physics2_set_flexibility",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "physics2_set_force",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "physics2_set_force_in_time",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "physics2_set_gravity",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "physics2_set_mass",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "physics2_set_resilience",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "physics2_set_roughness",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "physics2_set_speed",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "physics2_set_texture",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "play_ask_record",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "play_audio",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "play_audio_2",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "play_audio_and_wait",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "play_audio_and_wait_2",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "play_midimusic",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "play_midimusic_column",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "play_midimusic_till_end",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "play_video",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "play_video_until_end",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "play_words_audio",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "play_words_audio_wait",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "procedures_dropdown",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "random",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "repeat_forever",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "repeat_forever_until",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "repeat_n_times",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "reset_timer",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "restart",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_appear",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "self_ask",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "self_ask_listen",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_ask_record",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_bounce_off_edge",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_broadcast",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_broadcast_and_wait",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "self_change_coordinate",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "self_change_effect",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_change_effect_2",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_change_effect_3",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_change_layer",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_change_pen_color_property",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_change_pen_color_property_2",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_change_pen_shade",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_change_pen_size",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_change_pen_size_2",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_change_position",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_change_scale",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_change_scale_2",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_change_size",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_clear_effects",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_dialog",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_dialog_wait",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_disable_physics",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_disappear",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "self_distance_to",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_enable_angle_constraint",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_enable_physics",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_face_to",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_flip",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_glide_coordinate",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_glide_position",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_glide_to",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_go_forward",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "self_gradually_appear",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_gradually_disappear",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_gradually_show_hide",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_listen",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "self_move_specify",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_move_to",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "self_next_style",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_on_tap",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_out_of_boundary",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_pen_down",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "self_pen_up",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "self_point_towards",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "self_prev_next_style",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "self_rotate",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "self_rotate_around",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_set_air_friction",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_set_boundary",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_set_density",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_set_draggable",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_set_effect",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_set_effect_2",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "self_set_friction",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_set_gravity",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_set_mass",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_set_pen_color",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "self_set_pen_color_property",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_set_pen_size",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "self_set_position",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_set_restitution",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_set_role_camp",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_set_rotation_type",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_set_static_friction",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_shake",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "self_texture",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_actor_as",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_camera_opcity",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_camera_status",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_costume",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "set_costume_by_id",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_costume_by_index",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_fill_style",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "set_force",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_force_by_vector",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_gravity",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_gravity_by_orientation",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_input_tensor",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_layer",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_layer_with_pen",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_midimusic_instrument",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_midimusic_speed",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_output_tensor",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_pen_path",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_scale",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "set_scene",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_scene_by_index",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_speaking_language",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_theatre_layer",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "set_timer_state",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_top",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_velocity",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_velocity_by_vector",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_volume_or_rate",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_volume_or_rate_2",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "set_width_height_scale",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "shadow_text",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "shock_duration",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "shock_for_n_times",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "show_hide_cloud_list",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "show_hide_cloud_variable",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "show_hide_list",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "show_hide_timer",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "show_hide_variable",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "show_hide_video",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "show_ranking",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "show_stage_dialog",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "show_variable",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "sprite_on_tap",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "stamp",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "start_as_a_mirror",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "start_on_click",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "stop",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "stop_all_audios",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "stop_audio_2",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "stop_midimusic",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "switch_to_screen",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "sync_tell",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "tell",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "terminate",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "text_contain",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "text_join",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "text_length",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "text_select",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "text_select_changeable",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "text_split",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "translate",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "translate_result",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "turn_on_the_camera",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "turn_on_the_qrcode_camera",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "user_id_get",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "username_get",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "variables_set",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "voice_recognition",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "wait",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "wait_until",
+      "mentionedInCompiler": false
+    },
+    {
+      "type": "warp",
+      "mentionedInCompiler": true
+    },
+    {
+      "type": "when",
+      "mentionedInCompiler": false
+    }
+  ]
+}

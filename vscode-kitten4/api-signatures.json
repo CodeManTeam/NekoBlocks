@@ -1,0 +1,367 @@
+{
+  "shadowNumber": [
+    "value"
+  ],
+  "shadowText": [
+    "value"
+  ],
+  "boolValue": [],
+  "boolNot": [
+    "value"
+  ],
+  "rankingIs": [],
+  "listIndexOf": [
+    "list",
+    "value"
+  ],
+  "listContains": [
+    "list",
+    "value"
+  ],
+  "runningDevice": [],
+  "stageInfo": [],
+  "timerValue": [],
+  "voiceVolume": [],
+  "deviceOrientation": [],
+  "atBoundary": [],
+  "isRunningDevice": [],
+  "userId": [],
+  "mathUnary": [
+    "value"
+  ],
+  "mathRound": [
+    "value"
+  ],
+  "numberIs": [
+    "value"
+  ],
+  "isDivisible": [
+    "value",
+    "divisor"
+  ],
+  "textLength": [
+    "value"
+  ],
+  "textContains": [
+    "text",
+    "part"
+  ],
+  "calculateText": [
+    "value"
+  ],
+  "convertType": [
+    "value"
+  ],
+  "splitText": [
+    "text",
+    "separator"
+  ],
+  "selectText": [
+    "text",
+    "start",
+    "end"
+  ],
+  "playSound": [
+    "audio"
+  ],
+  "playSoundAndWait": [
+    "audio"
+  ],
+  "stopSound": [
+    "audio"
+  ],
+  "setSoundProperty": [
+    "property",
+    "audio",
+    "value"
+  ],
+  "changeSoundProperty": [
+    "property",
+    "direction",
+    "audio",
+    "value"
+  ],
+  "speak": [
+    "text"
+  ],
+  "speakAndWait": [
+    "text"
+  ],
+  "askAndRecord": [
+    "text"
+  ],
+  "playRecording": [],
+  "setSpeechLanguage": [
+    "language"
+  ],
+  "stopAllSounds": [],
+  "waitBeats": [
+    "beats"
+  ],
+  "playNumberNote": [
+    "note",
+    "beats"
+  ],
+  "playMidi": [
+    "music"
+  ],
+  "playMidiAndWait": [
+    "music"
+  ],
+  "stopMidi": [
+    "music"
+  ],
+  "setMidiInstrument": [
+    "instrument",
+    "music"
+  ],
+  "setMidiSpeed": [
+    "speed"
+  ],
+  "stampText": [
+    "alignment",
+    "text",
+    "size"
+  ],
+  "changePenSize": [
+    "direction",
+    "value"
+  ],
+  "changeLegacyPenShade": [
+    "value"
+  ],
+  "changeLegacyPenSize": [
+    "value"
+  ],
+  "changeLegacyPenProperty": [
+    "property",
+    "value"
+  ],
+  "setPenProperty": [
+    "property",
+    "value"
+  ],
+  "changePenProperty": [
+    "property",
+    "direction",
+    "value"
+  ],
+  "shake": [
+    "time"
+  ],
+  "setCoordinate": [
+    "axis",
+    "value"
+  ],
+  "glideTo": [
+    "x",
+    "y",
+    "time"
+  ],
+  "glideCoordinate": [
+    "axis",
+    "direction",
+    "time",
+    "value"
+  ],
+  "fadeVisibility": [
+    "mode",
+    "time"
+  ],
+  "changeScale": [
+    "direction",
+    "value"
+  ],
+  "setDimension": [
+    "dimension",
+    "value"
+  ],
+  "changeDimension": [
+    "dimension",
+    "direction",
+    "value"
+  ],
+  "changeLegacyScale": [
+    "value"
+  ],
+  "changeLegacySize": [
+    "dimension",
+    "value"
+  ],
+  "changeLegacyDimension": [
+    "dimension",
+    "value"
+  ],
+  "changeEffect": [
+    "effect",
+    "direction",
+    "value"
+  ],
+  "setLegacyEffect": [
+    "effect",
+    "value"
+  ],
+  "changeLegacyEffect": [
+    "effect",
+    "value"
+  ],
+  "changeLegacyEffect2": [
+    "effect",
+    "value"
+  ],
+  "changeLegacyLayer": [
+    "value"
+  ],
+  "setLegacyCostumeIndex": [
+    "index"
+  ],
+  "legacyFadeIn": [
+    "time"
+  ],
+  "legacyFadeOut": [
+    "time"
+  ],
+  "sayFor": [
+    "mode",
+    "text",
+    "time"
+  ],
+  "sayUntilFinished": [
+    "mode",
+    "text"
+  ],
+  "showLegacyStageDialog": [
+    "text"
+  ],
+  "changeLegacyCoordinate": [
+    "axis",
+    "value"
+  ],
+  "glideLegacyCoordinate": [
+    "axis",
+    "time",
+    "value"
+  ],
+  "switchLegacySceneIndex": [
+    "index"
+  ],
+  "physicsSelfEnablePhysics": [],
+  "physicsSelfDisablePhysics": [],
+  "physicsSetActorAs": [
+    "physics_body_type"
+  ],
+  "physicsAllowRotate": [
+    "allow"
+  ],
+  "physicsSetGravity": [
+    "value",
+    "dir"
+  ],
+  "physicsSetGravityByOrientation": [
+    "value"
+  ],
+  "physicsSelfSetBoundary": [
+    "physics_bound_type"
+  ],
+  "physicsSelfSetMass": [
+    "mass"
+  ],
+  "physicsSelfSetDensity": [
+    "density"
+  ],
+  "physicsSelfSetFriction": [
+    "friction"
+  ],
+  "physicsSelfSetRestitution": [
+    "restitution"
+  ],
+  "physicsSelfTexture": [
+    "texture_type"
+  ],
+  "physicsGetPhysicsProperty": [
+    "sprite",
+    "attribute"
+  ],
+  "physicsSetVelocity": [
+    "value",
+    "dir"
+  ],
+  "physicsSetVelocityByVector": [
+    "x_axis",
+    "y_axis"
+  ],
+  "physicsSetForce": [
+    "value",
+    "dir"
+  ],
+  "physicsSetForceByVector": [
+    "x_axis",
+    "y_axis"
+  ],
+  "physics2SetGravity": [
+    "value",
+    "dir"
+  ],
+  "physics2SetBoundary": [
+    "physics_bound_type"
+  ],
+  "physics2EnableForce": [
+    "is_enable"
+  ],
+  "physics2SetActorAs": [
+    "physics_body_type"
+  ],
+  "physics2ForbidBumpWith": [
+    "sprite",
+    "is_bump"
+  ],
+  "physics2AllowRotate": [
+    "is_allow"
+  ],
+  "physics2SetResilience": [
+    "restitution"
+  ],
+  "physics2SetRoughness": [
+    "friction"
+  ],
+  "physics2SetSpeed": [
+    "value",
+    "dir"
+  ],
+  "physics2GetProperty": [
+    "sprite",
+    "property"
+  ],
+  "physics2SetMass": [
+    "mass"
+  ],
+  "physics2SetTexture": [
+    "texture_type"
+  ],
+  "physics2SetFlexibility": [
+    "value"
+  ],
+  "physics2SetForce": [
+    "dir",
+    "value"
+  ],
+  "physics2SetForceInTime": [
+    "time",
+    "dir",
+    "value"
+  ],
+  "physicsSelfEnableAngleConstraint": [],
+  "physicsSelfSetAirFriction": [
+    "air_friction"
+  ],
+  "physicsSelfSetGravity": [
+    "x",
+    "y"
+  ],
+  "physicsSelfSetRoleCamp": [
+    "role_camp"
+  ],
+  "physicsSelfSetStaticFriction": [
+    "friction"
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "name": "kitten4-editor",
+  "displayName": "Kitten4 Editor",
+  "description": "在 VS Code 中打开、编辑和运行 Kitten4 作品。",
+  "version": "0.4.0",
+  "publisher": "local-kitten4",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:kitten4",
+    "onCustomEditor:kitten4.project",
+    "onCommand:kitten4.openProject",
+    "onCommand:kitten4.run",
+    "onCommand:kitten4.manageProject",
+    "onCommand:kitten4.applySource"
+  ],
+  "contributes": {
+    "languages": [{"id":"kitten4","aliases":["Kitten4 JavaScript"],"extensions":[".kitten.js"],"configuration":"./language-configuration.json"}],
+    "grammars": [{"language":"kitten4","scopeName":"source.kitten4","path":"./syntaxes/kitten4.tmLanguage.json","embeddedLanguages":{"source.js":"javascript"}}],
+    "commands": [
+      {
+        "command": "kitten4.openProject",
+        "title": "Kitten4: 打开作品"
+      },
+      {
+        "command": "kitten4.run",
+        "title": "Kitten4: 运行作品",
+        "icon": "$(run)"
+      },
+      {"command":"kitten4.manageProject","title":"Kitten4: 管理屏幕、角色和造型","icon":"$(list-tree)"},
+      {"command":"kitten4.applySource","title":"Kitten4: 将源码应用到角色或屏幕"}
+    ],
+    "configuration": {
+      "title": "Kitten4 Editor",
+      "properties": {
+        "kitten4.editorUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:8123/kitten4/",
+          "description": "已启动的 Kitten4 编辑器地址。"
+        },
+        "kitten4.toolkitPath": {"type":"string","default":"","description":"Code to Kitten 工具目录，包含 src/project-assets.js 和 src/project-properties.js。留空时尝试当前工作区。"}
+      }
+    },
+    "customEditors": [
+      {
+        "viewType": "kitten4.project",
+        "displayName": "Kitten4 积木编辑器",
+        "selector": [
+          {
+            "filenamePattern": "*.bcm4"
+          },
+          {
+            "filenamePattern": "*.bcm"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "kitten4.run",
+          "when": "activeCustomEditorId == kitten4.project",
+          "group": "navigation"
+        },
+        {"command":"kitten4.manageProject","when":"activeCustomEditorId == kitten4.project","group":"navigation"}
+      ]
+    }
+  }
+}

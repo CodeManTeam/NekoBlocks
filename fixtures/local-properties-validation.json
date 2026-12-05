@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "entities": [{"kind":"scenes","id":"0086ccac-ccb5-4237-90a2-61e3106c3d60","screen_name":"属性验证屏幕"}, {"kind":"actors","id":"85f1720a-30f1-40f9-8b31-c27ce8814ad1","visible":false}],
+  "variables": [{"id":"validation-local-variable","value":88,"visible":true,"theme":"score","position":{"x":-280,"y":380}}, {"id":"validation-local-list","value":[11,22],"visible":true,"position":{"x":-280,"y":250}}]
+}

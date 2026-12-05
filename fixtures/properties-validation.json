@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "entities": [{"kind":"actors","id":"85f1720a-30f1-40f9-8b31-c27ce8814ad1","x":120,"y":80,"scale":70,"rotation":0,"visible":true,"draggable":true}],
+  "variables": [
+    {"id":"data-check-0","value":42,"visible":true,"theme":"score","position":{"x":-280,"y":380}},
+    {"id":"validation-list-a","value":[3,7,9],"visible":true,"position":{"x":-280,"y":230}}
+  ]
+}

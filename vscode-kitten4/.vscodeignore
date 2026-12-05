@@ -1,0 +1,5 @@
+node_modules/**
+*.vsix
+tests-*.test.js
+generate-api.js
+.vscode/**
