@@ -1,6 +1,6 @@
 # 角色、场景和造型管理 API
 
-`src/project-assets.js` 导出 `listAssets(project)` 与 `applyAssetOperations(project, operations)`。后者按顺序在输入作品的深拷贝上处理，返回 `{project, results}`；出错不会改变输入作品，也不会写磁盘。调用方负责保存到新文件。`kind` 是 `actors` 或 `scenes`。
+`src/project/project-assets.js` 导出 `listAssets(project)` 与 `applyAssetOperations(project, operations)`。后者按顺序在输入作品的深拷贝上处理，返回 `{project, results}`；出错不会改变输入作品，也不会写磁盘。调用方负责保存到新文件。`kind` 是 `actors` 或 `scenes`。
 
 先在仓库根目录运行 `npm ci` 安装锁定依赖；MIDI 解析使用 `@tonejs/midi` 2.0.28。`listAssets` 返回有序的 `scenes`（含分组、角色和造型）以及 `audio` 摘要，不列出 MIDI 和视频；这两类数据分别存于作品的 `midimusic` / `midi_order` 和 `theatre.videos`。
 
@@ -15,6 +15,8 @@ node --test tests/project-assets.test.js
 - `addScene {templateId, name}`：用现有场景的属性和独立复制的背景创建新屏幕，角色和脚本为空；结果含 `id`。
 - `copyStyle {kind, entityId, sourceKind, sourceEntityId, styleId, name?}`：复制已有造型，结果含新 `id`。
 - `importImages {kind, entityId, images:[{name,dataUrl}]}`：顺序导入 1–100 张 PNG，结果含 `ids`。接受非交错 PNG，校验签名、CRC、尺寸、解压和扫描行，单张编码数据不超过 1400 万字符、尺寸不超过 8192×8192 且总像素不超过 16777216；其他格式和交错 PNG 暂不支持。
+- `replaceStyleImage {kind, entityId, styleId, dataUrl}`：用经过同样校验的 PNG 替换角色造型或屏幕背景，保留造型 ID、名称、顺序及脚本引用，移除旧 CDN 地址，并将旋转中心重置、图片中心设为新尺寸的一半。共享造型会拒绝替换，需先复制；替换不会删除其他造型。
+- `pruneUnreferencedStyles`：仅清理静态检查未发现引用的造型条目，返回 `ids`；无法识别运行时动态构造的引用。
 - `importAudio {name, dataUrl}`：导入单个 PCM WAV 音频，返回 `id`；目前支持 8–32 位、单声道或立体声、8000–192000 Hz，须为合法 RIFF/WAVE 且音频名称不重复。
 - `renameAudio {audioId, name}`、`reorderAudio {audioIds}`：重命名和排序音频；旧名称仍被引用时拒绝重命名。
 - `removeAudio {audioId}`：删除音频；其他位置仍引用其 ID 或名称时拒绝。

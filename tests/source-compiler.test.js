@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { compileSource } = require('../src/source-compiler');
+const { compileSource } = require('../src/compiler/source-compiler');
 
 function template() {
   return { variables: {}, variable_order: [], broadcasts: { scene: [] }, theatre: { actors: { actor: { scene: 'scene', block_data_json: { blocks: {}, connections: {}, comments: {} } } }, scenes: { scene: { block_data_json: { blocks: {}, connections: {}, comments: {} } } } } };

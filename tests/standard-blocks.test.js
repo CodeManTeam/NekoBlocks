@@ -1,8 +1,8 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {parseJavaScript}=require('../src/javascript-source');
-const {compileSource}=require('../src/source-compiler');
-const {decompileEntity}=require('../src/source-decompiler');
+const {parseJavaScript}=require('../src/compiler/javascript-source');
+const {compileSource}=require('../src/compiler/source-compiler');
+const {decompileEntity}=require('../src/compiler/source-decompiler');
 const project=()=>({variable_order:[],broadcasts:{scene:[]},variables:{},theatre:{actors:{actor:{scene:'scene',block_data_json:{blocks:{},connections:{},comments:{}}}},scenes:{scene:{block_data_json:{blocks:{},connections:{},comments:{}}}}}});
 test('legacy rotate-around blocks retain an explicit self actor ID',()=>{
  const p=project(), source=parseJavaScript(p,'actors','actor','onStart(() => { rotateAround("actor", 15); });');

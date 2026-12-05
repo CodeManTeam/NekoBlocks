@@ -4,12 +4,45 @@
 翻译和语音识别积木见 [语言 API](language-api.md)。
 WeeeMake 硬件积木见 [WeeeMake API](weeemake-api.md)。
 作品初始属性和数据修改见 [作品属性管理](project-properties.md)。
+没有现成作品时，可以通过 [work.json 创建作品](work-json.md) 并编译场景和角色源码。
 
-通过 `node src/javascript-source-cli.js --bcm4 <模板.bcm4> <actors|scenes> <实体ID> <源码.js> <新作品.bcm4>` 生成作品。将 `--bcm4` 改为 `--json` 可先检查中间 JSON DSL。输出文件必须不存在。
+通过 `node src/cli/javascript-source-cli.js --bcm4 <模板.bcm4> <actors|scenes> <实体ID> <源码.js> <新作品.bcm4>` 生成作品。将 `--bcm4` 改为 `--json` 可先检查中间 JSON DSL。输出文件必须不存在。
 
-多个实体可用 `node src/javascript-project-cli.js <模板.bcm4> <项目.json> <新作品.bcm4>` 连续编译。项目文件格式参见 `fixtures/snake-demo/project.json`，其中 `file` 相对项目文件所在目录。按清单顺序编译，新增全局变量须先声明才能在后面的实体引用；同名共享全局变量须匹配初始值。编译在内存完成，任何实体失败均不写输出；通过同目录临时文件和硬链接发布，不覆盖已有输出，目标文件系统须支持硬链接。每个列出的实体仍会替换其整个工作区，未列实体保留。
+多个实体可用 `node src/cli/javascript-project-cli.js <模板.bcm4> <项目.json> <新作品.bcm4>` 连续编译。项目文件格式参见 `fixtures/snake-demo/project.json`，其中 `file` 相对项目文件所在目录。按清单顺序编译，新增全局变量须先声明才能在后面的实体引用；同名共享全局变量须匹配初始值。编译在内存完成，任何实体失败均不写输出；通过同目录临时文件和硬链接发布，不覆盖已有输出，目标文件系统须支持硬链接。每个列出的实体仍会替换其整个工作区，未列实体保留。
+
+多实体编译命令可显式加 `--upload-images`，在编译成功后上传内嵌造型图片；登录会话由标准输入提供，默认编译仍完全离线。该选项的凭据处理、限制和未实测的线上行为见 [可选 CDN 图片上传](cdn-upload.md)。
 
 源码是选中实体的完整工作区：回写会替换该实体的所有脚本和函数。其他实体保留。它是编译为 Kitten 积木的受限语法，不执行 JavaScript，也不是通用 JavaScript 编译器。
+
+## 实验性数据类
+
+实现审计、内部数据风险和分层验证记录见 [OOP 验证记录](oop-validation.md)。
+
+可以使用顶层命名类表示纯数据对象。每个字段降级为隐藏全局列表，对象引用是列表索引；同类引用赋值保留别名关系。字段先按声明顺序初始化，再执行构造函数：
+
+```js
+class Counter {
+  value = 0;
+  add(n) { this.value += n; }
+  getValue() { return this.value; }
+}
+let result = 0;
+onStart(() => {
+  let first = new Counter();
+  let alias = first;
+  let second = new Counter();
+  first.add(3);
+  alias.add(2);
+  second.add(10);
+  result = first.getValue(); // 5
+});
+```
+
+当前仅支持一个 `onStart` 和其中的直线语句，最多静态创建 256 个实例；字段必须有数值表达式初始值，可读取 `this` 上已初始化的先前字段。普通方法和构造函数只支持对 `this` 字段的直接赋值；返回值方法的方法体只能有一条 `return`，返回表达式支持数字、参数、标量、`this` 字段及支持的算术运算，不能含调用或副作用。无参数方法可用于事件的数值表达式；带参数的方法仅可作为顶层标量直接赋值的完整右侧，例如 `result = counter.sum(other.value, 2)`。实参不允许调用或副作用，并从左到右各求值一次、存入共享临时变量。方法编译时内联，不使用原生函数返回值。事件内局部声明仅支持对象引用；标量结果可写入顶层 `let`。不支持循环创建、继承、动态属性、其他事件、递归、对象作为参数、初始化时读取自身或后续字段、方法作为值及异步方法。对象不对应角色或克隆，也不会回收；每次开始时清空内部列表。不要修改或从其他脚本访问生成的内部数据。
+
+顶层标量在事件中支持 `=`、`+=`、`-=`、`*=` 和 `/=`，右侧可以使用受限返回方法；后三种复合赋值降级为读取、运算和写回。
+
+此子集使用共享全局临时变量，必须确保目标实体的脚本不会重入，尤其不要克隆目标角色或从其他实体触发其重复执行。编译器不能证明整个作品不存在重入。Kitten 播放器的调度及保存重开行为尚未完成实测，数值转换也不保证与 JavaScript 完全一致。类被降级为普通积木，不能保证从积木反向还原原始类。
 
 ## 变量和表达式
 
@@ -61,7 +94,7 @@ WeeeMake 硬件积木见 [WeeeMake API](weeemake-api.md)。
 
 ```powershell
 node fixtures/snake-demo/prepare-template.js <test_simple.bcm4> <新模板.bcm4>
-node src/javascript-project-cli.js <新模板.bcm4> fixtures/snake-demo/project.json <新作品.bcm4>
+node src/cli/javascript-project-cli.js <新模板.bcm4> fixtures/snake-demo/project.json <新作品.bcm4>
 ```
 
 启动后蛇头从原点向右移动，初始食物位于 `(100, 0)`；吃到后预期「得分演示」增加，并从随机候选开始查找未被蛇身占用的食物位置。每帧只接受一个有效方向；碰边、撞到自身或食物候选区域的 273 格全被占用时，「游戏结束」变为 1，随后发送结束消息并停止当前脚本（该区域小于整个移动区域）。尚无胜利画面。本地编辑器运行时代码对整数端点使用包含两端的随机整数、列表正数索引从 1 开始；完整规则仍需实际运行验证。

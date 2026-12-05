@@ -12,6 +12,7 @@ function startProxy(target) {
   const client = upstream.protocol === 'https:' ? https : http;
   const key = crypto.randomBytes(24).toString('hex');
   const previews = new Map();
+  const previewExpiry=setInterval(()=>{const now=Date.now();for(const [token,item] of previews)if(item.expires<=now)previews.delete(token);},60_000);previewExpiry.unref();
   const messages = new EventEmitter();
   const queue = [];
   const bridge = fs.readFileSync(path.join(__dirname, 'bridge.js'), 'utf8');
@@ -24,11 +25,17 @@ function startProxy(target) {
     }
     if (requestUrl.pathname.startsWith('/__kitten4_preview/')) {
       const token = requestUrl.pathname.slice('/__kitten4_preview/'.length);
-      const snapshot = previews.get(token);
-      if (!snapshot || req.method !== 'GET') { res.writeHead(404); res.end(); return; }
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(snapshot); return;
+      const item = previews.get(token);
+      if (!item || item.expires<=Date.now()) { previews.delete(token);res.writeHead(404); res.end(); return; }
+      if(req.method !== 'GET'){res.writeHead(405);res.end();return;}
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(item.data); return;
     }
     const isPreview = requestUrl.searchParams.has('__k4preview');
+    if(req.method==='GET'&&requestUrl.pathname===upstream.pathname){
+      const previewItem=previews.get(requestUrl.searchParams.get('__k4preview'));
+      const allowed=isPreview?!!previewItem&&previewItem.expires>Date.now():requestUrl.searchParams.get('__k4key')===key;
+      if(!allowed){res.writeHead(403,{'Cache-Control':'no-store'});res.end('Forbidden');return;}
+    }
     requestUrl.searchParams.delete('__k4key'); requestUrl.searchParams.delete('__k4preview');
     const requestPath = requestUrl.pathname + requestUrl.search;
     const headers = { ...req.headers, host: upstream.host, 'accept-encoding': 'identity' };
@@ -41,7 +48,7 @@ function startProxy(target) {
         const css = isPreview
           ? '#kitten_header,#content_blockly,#content_stage,[class*="content_entity--"],[class*="screen_panel_container--"],[class*="footer--"]{display:none!important} #stage-container{top:0!important;left:50%!important;transform:translateX(-50%);height:calc(100% - 52px)!important}'
           : '#kitten_header,#stage-container,#content_stage{display:none!important} #content_draggable_wrap{height:100%!important}';
-        const config = JSON.stringify({ key, preview: isPreview ? new URL(req.url, 'http://localhost').searchParams.get('__k4preview') : null }).replace(/</g, '\\u003c');
+        const config = JSON.stringify({ key: isPreview ? null : key, preview: isPreview ? new URL(req.url, 'http://localhost').searchParams.get('__k4preview') : null }).replace(/</g, '\\u003c');
         const injection = `<style>${css} body:not(.kitten4-loaded) #root{visibility:hidden} #kitten4-status{position:fixed;inset:0;display:grid;place-items:center;background:#fff;color:#333;font:14px sans-serif;z-index:2147483647} body.kitten4-loaded #kitten4-status{display:none}</style><div id="kitten4-status">正在加载作品…</div><script>window.__kitten4BridgeConfig=${config};${bridge.replace(/<\/script/gi, '<\\/script')}</script>`;
         const html = Buffer.concat(chunks).toString('utf8').replace('</body>', injection + '</body>');
         const out = { ...response.headers }; delete out['content-length']; delete out['content-encoding']; delete out['content-security-policy']; delete out['x-frame-options']; delete out.etag;
@@ -51,9 +58,15 @@ function startProxy(target) {
     proxy.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end('Kitten4 editor unavailable'); });
     req.pipe(proxy);
   });
+  server.on('close',()=>{clearInterval(previewExpiry);previews.clear();});
   return new Promise((resolve,reject) => { server.once('error',reject); server.listen(0,'127.0.0.1',() => {
     const base = `http://127.0.0.1:${server.address().port}${upstream.pathname}`;
-    resolve({ server, key, url: `${base}?__k4key=${key}`, onMessage(listener) { messages.on('message',listener); }, post(message) { queue.push(message); }, createPreview(data) { const token=crypto.randomBytes(24).toString('hex'); previews.set(token,data); return `${base}?__k4preview=${token}`; } });
+    resolve({ server, key, url: `${base}?__k4key=${key}`, onMessage(listener) { messages.on('message',listener); }, post(message) { queue.push(message); }, createPreview(data) {
+      const now=Date.now(); let size=Buffer.byteLength(data);
+      for(const [token,item] of previews) { if(item.expires<=now) previews.delete(token); else size+=Buffer.byteLength(item.data); }
+      if(previews.size>=20 || size>256*1024*1024) throw new Error('预览缓存已满，请稍后重试或关闭作品以释放缓存');
+      const token=crypto.randomBytes(24).toString('hex'); previews.set(token,{data,expires:now+60*60*1000}); return `${base}?__k4preview=${token}`;
+    } });
   }); });
 }
 module.exports = { startProxy };

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseJavaScript: parse } = require('../src/javascript-source');
-const { compileSource } = require('../src/source-compiler');
+const { parseJavaScript: parse } = require('../src/compiler/javascript-source');
+const { compileSource } = require('../src/compiler/source-compiler');
 const parseJavaScript = (source, project, kind, id) => parse(project, kind, id, source);
 const compileJavaScript = (project, kind, id, source) => compileSource(project, parse(project, kind, id, source), { scoped: true });
 const template = () => ({ variables: {}, variable_order: [], broadcasts: { scene: [] }, theatre: { actors: { cat: { scene: 'scene', block_data_json: { blocks: {}, connections: {}, comments: {} } }, other: { block_data_json: { blocks: { kept: { id: 'kept' } }, connections: {}, comments: {} } } }, scenes: { scene: { block_data_json: { blocks: {}, connections: {}, comments: {} } } } } });

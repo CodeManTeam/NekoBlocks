@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "entities": [
+    { "kind": "actors", "id": "85f1720a-30f1-40f9-8b31-c27ce8814ad1", "file": "snake.js" },
+    { "kind": "actors", "id": "f016c17a-ef82-42d1-9068-471f4ef70dfa", "file": "food.js" }
+  ]
+}

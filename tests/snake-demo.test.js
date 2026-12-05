@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { compileJavaScriptProject } = require('../src/javascript-project');
-const { decompileEntity } = require('../src/source-decompiler');
+const { compileJavaScriptProject } = require('../src/compiler/javascript-project');
+const { decompileEntity } = require('../src/compiler/source-decompiler');
 
 test('snake demo connects shared lists, random food and terminal collision logic', () => {
   const workspace = () => ({ blocks: {}, connections: {}, comments: {} });

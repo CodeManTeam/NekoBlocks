@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const {spawnSync}=require('node:child_process');
-const {applyProperties,exportProperties,describeProperties}=require('../src/project-properties');
+const {applyProperties,exportProperties,describeProperties}=require('../src/project/project-properties');
 function project(){return {size:{width:960,height:720,extra:'keep'},theatre:{actors:{a:{id:'a',name:'Actor',x:0,y:0,scale:100,rotation:0,rotation_type:0,visible:true,draggable:false,lock:false,unknown:{keep:true}}},scenes:{s:{id:'s',name:'Background',screen_name:'Screen',x:0,y:0,scale:100,rotation:0,rotation_type:0,visible:true,draggable:false}}},variables:{v:{id:'v',name:'score',type:'any',is_global:true,value:0,visible:false,theme:'common',scale:1,position:{x:0,y:0},offset:{x:0,y:0},unknown:7},l:{id:'l',name:'list',type:'list',is_global:false,current_entity:'a',value:[],visible:false,theme:'common',scale:1,position:{x:0,y:0},offset:{x:0,y:0}}},other:{retain:'yes'}};}
 test('export and partial patch preserve unrelated content and source',()=>{
  const p=project(),before=structuredClone(p);assert.deepEqual(applyProperties(p,exportProperties(p)),p);
@@ -30,7 +30,7 @@ test('CLI never overwrites files and leaves no output on invalid patches',()=>{
  try{
   const template=path.join(dir,'template.bcm4'),patch=path.join(dir,'patch.json'),result=path.join(dir,'result.bcm4');
   fs.writeFileSync(template,JSON.stringify(project()));fs.writeFileSync(patch,JSON.stringify({version:1,size:{width:0}}));
-  const run=(...args)=>spawnSync(process.execPath,[path.join(__dirname,'../src/project-properties-cli.js'),...args],{encoding:'utf8'});
+  const run=(...args)=>spawnSync(process.execPath,[path.join(__dirname,'../src/cli/project-properties-cli.js'),...args],{encoding:'utf8'});
   assert.notEqual(run('apply',template,patch,result).status,0);assert.equal(fs.existsSync(result),false);
   fs.writeFileSync(result,'keep');assert.notEqual(run('export',template,result).status,0);assert.equal(fs.readFileSync(result,'utf8'),'keep');
   assert.notEqual(run('export',template,template).status,0);assert.deepEqual(JSON.parse(fs.readFileSync(template,'utf8')),project());

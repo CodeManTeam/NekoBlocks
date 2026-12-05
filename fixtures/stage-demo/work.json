@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Stage Demo",
+  "size": { "width": 960, "height": 720 },
+  "variables": [
+    { "name": "score", "value": 0, "visible": true, "theme": "score", "position": { "x": -420, "y": 300 } },
+    { "id": "inventory", "name": "Inventory", "type": "list", "value": ["apple", "key"] }
+  ],
+  "scenes": [
+    {
+      "name": "Main",
+      "actors": [
+        { "name": "Player", "file": "player.js", "x": -100, "y": 0, "scale": 80, "variables": [{ "name": "health", "value": 100 }] },
+        { "name": "Item", "file": "item.js" }
+      ]
+    }
+  ]
+}

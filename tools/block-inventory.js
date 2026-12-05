@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const editor = process.argv[2];
 if (!editor) throw new Error('Usage: node tools/block-inventory.js <kitten-editor-bundle.js>');
 const text = fs.readFileSync(editor, 'utf8');
-const compiler = fs.readFileSync('src/source-compiler.js', 'utf8');
+const compiler = fs.readFileSync('src/compiler/source-compiler.js', 'utf8');
 const entries = new Map();
 for (const match of text.matchAll(/\b[A-Za-z_$][\w$]*\.([a-zA-Z][\w]*)=\{type:"([a-zA-Z][\w]*)"/g)) {
   if (match[1] !== match[2]) continue;

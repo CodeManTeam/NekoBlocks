@@ -38,6 +38,6 @@ AI 游戏动作通过 `aiSetActions("无参函数名", ...)` 指定 1–5 项，
 
 ## 人脸与语音
 
-`captureFace()` 对应拍摄或上传图片的人脸识别，不可放在 `warp` 中；`faceAge()`、`faceEmotion()`、`faceShape()` 读取结果。条件积木 `faceEmotionIs`、`faceShapeIs`、`faceGenderIs`、`faceGlassesIs` 的可选值见 [人脸条件定义](../src/face-predicates.js)。本地编辑器已显示人脸识别及结果读取积木，摄像头、服务请求和识别结果尚未验证。
+`captureFace()` 对应拍摄或上传图片的人脸识别，不可放在 `warp` 中；`faceAge()`、`faceEmotion()`、`faceShape()` 读取结果。条件积木 `faceEmotionIs`、`faceShapeIs`、`faceGenderIs`、`faceGlassesIs` 的可选值见 [人脸条件定义](../src/shared/face-predicates.js)。本地编辑器已显示人脸识别及结果读取积木，摄像头、服务请求和识别结果尚未验证。
 
 语音识别、提问识别和翻译接口及语言选项见 [语言 API](language-api.md)；它们依赖设备权限和服务，不保证离线可用。

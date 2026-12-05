@@ -1,6 +1,6 @@
 # 物理积木盒
 
-下面的接口对应本地编辑器中的旧版 physics 和新版 physics2；字段值必须为字符串字面量，数值输入为表达式。合法字段枚举见 `src/physics-specs.json`。目标角色使用 `__self` 或同场景角色 ID；不碰撞对象可为同场景其他角色 ID 或 `__edge`、`__edge_left`、`__edge_right`、`__edge_top`、`__edge_bottom`。这些积木目前仅接受角色脚本。
+下面的接口对应本地编辑器中的旧版 physics 和新版 physics2；字段值必须为字符串字面量，数值输入为表达式。合法字段枚举见 `src/blocks/physics-specs.json`。目标角色使用 `__self` 或同场景角色 ID；不碰撞对象可为同场景其他角色 ID 或 `__edge`、`__edge_left`、`__edge_right`、`__edge_top`、`__edge_bottom`。这些积木目前仅接受角色脚本。
 
 ## physics
 

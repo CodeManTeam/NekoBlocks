@@ -1,5 +1,5 @@
 const fs = require('node:fs');
-const { compileSource } = require('../../src/source-compiler');
+const { compileSource } = require('../../src/compiler/source-compiler');
 const [input, output] = process.argv.slice(2);
 if (!input || !output || process.argv.length !== 4) throw new Error('Usage: node fixtures/runtime-check/prepare-template.js <template.bcm4> <new-template.bcm4>');
 const project = JSON.parse(fs.readFileSync(input, 'utf8'));

@@ -1,6 +1,6 @@
 # Arduino 积木盒
 
-以下调用对应本地 Kitten4 Arduino 工具盒的 43 块，字段参数使用字符串字面量，数值输入可以是表达式；合法字段值见 `src/arduino-specs.json`。编译会开启模板中的 Arduino 工具盒。
+以下调用对应本地 Kitten4 Arduino 工具盒的 43 块，字段参数使用字符串字面量，数值输入可以是表达式；合法字段值见 `src/blocks/arduino-specs.json`。编译会开启模板中的 Arduino 工具盒。
 
 - `arduinoSetDigitalPortStatus(pin, status)` → `set_digital_port_status`（语句）
 - `arduinoSetPwmPortValue(pin, value)` → `set_pwm_port_value`（语句）

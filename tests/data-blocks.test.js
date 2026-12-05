@@ -1,9 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseJavaScript } = require('../src/javascript-source');
-const { compileSource } = require('../src/source-compiler');
-const { decompileEntity } = require('../src/source-decompiler');
-const { specs } = require('../src/data-blocks');
+const { parseJavaScript } = require('../src/compiler/javascript-source');
+const { compileSource } = require('../src/compiler/source-compiler');
+const { decompileEntity } = require('../src/compiler/source-decompiler');
+const { specs } = require('../src/blocks/data-blocks');
 
 function project() {
   const workspace = () => ({ blocks: {}, connections: {}, comments: {} });

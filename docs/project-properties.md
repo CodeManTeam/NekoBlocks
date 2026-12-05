@@ -3,12 +3,12 @@
 作品文件为 JSON 格式的 BCM4，须包含 `theatre.actors`、`theatre.scenes` 和 `variables` 对象。使用下面的命令，路径含空格时请加引号；输出路径必须不存在，也不得与输入相同：
 
 ```powershell
-node src/project-properties-cli.js export <模板.bcm4> <新清单.json>
-node src/project-properties-cli.js describe <模板.bcm4> <新描述.json>
-node src/project-properties-cli.js apply <模板.bcm4> <清单.json> <新作品.bcm4>
+node src/cli/project-properties-cli.js export <模板.bcm4> <新清单.json>
+node src/cli/project-properties-cli.js describe <模板.bcm4> <新描述.json>
+node src/cli/project-properties-cli.js apply <模板.bcm4> <清单.json> <新作品.bcm4>
 ```
 
-`export` 输出可编辑清单，`describe` 输出只读表单描述，`apply` 校验后应用清单。Node API 从 `src/project-properties.js` 引入：`exportProperties(project)`、`describeProperties(project)` 和 `applyProperties(project, patch)`。`applyProperties` 返回副本，校验失败抛错且不修改输入；命令行校验失败不会创建输出。
+`export` 输出可编辑清单，`describe` 输出只读表单描述，`apply` 校验后应用清单。Node API 从 `src/project/project-properties.js` 引入：`exportProperties(project)`、`describeProperties(project)` 和 `applyProperties(project, patch)`。`applyProperties` 返回副本，校验失败抛错且不修改输入；命令行校验失败不会创建输出。
 
 清单格式：
 
@@ -31,8 +31,8 @@ node src/project-properties-cli.js apply <模板.bcm4> <清单.json> <新作品.
 
 透明度调查：本机 Kitten4 编辑器代码中，`self_set_effect_2` 的透明度分支通过运行时对象的 `set_alpha` 设置 `(100 - 值) / 100`；导出时则从作品文档复制角色、场景数据和积木工作区。本地 112 个输出作品中的 534 个角色/场景对象均未发现 alpha、opacity 或 transparency 属性。这些证据还不足以证明不存在其他持久化机制，因此不提供初始透明度属性。需要运行时设置时，可在角色的启动脚本中使用 `setEffect("1", 值)`；这是启动后执行的积木，并非编辑状态下的初始属性，且与其他启动脚本之间可能存在执行顺序差异。
 
-可选的运行时初始化接口 `setRuntimeTransparency(project, kind, id, value)` 位于 `src/runtime-transparency.js`：返回副本，`value` 为整数 0–100，传 `null` 删除此接口生成的脚本；`inspectRuntimeTransparency(project, kind, id)` 查询设置。命令行分别为 `node src/runtime-transparency-cli.js get <作品> <actors|scenes> <ID>` 和 `node src/runtime-transparency-cli.js set <作品> <actors|scenes> <ID> <0–100|remove> <新作品>`。它生成独立的“开始运行 → 设置透明度”积木，保留已有脚本，重复设置会更新原来的脚本；如生成的积木被编辑或连接到其他积木，更新和删除会拒绝执行，请手动管理该脚本。新文件不会覆盖已有文件。该功能只在运行开始后生效，不能保证早于其他启动脚本执行，也不能保证之后不会被其他脚本修改。
+可选的运行时初始化接口 `setRuntimeTransparency(project, kind, id, value)` 位于 `src/project/runtime-transparency.js`：返回副本，`value` 为整数 0–100，传 `null` 删除此接口生成的脚本；`inspectRuntimeTransparency(project, kind, id)` 查询设置。命令行分别为 `node src/cli/runtime-transparency-cli.js get <作品> <actors|scenes> <ID>` 和 `node src/cli/runtime-transparency-cli.js set <作品> <actors|scenes> <ID> <0–100|remove> <新作品>`。它生成独立的“开始运行 → 设置透明度”积木，保留已有脚本，重复设置会更新原来的脚本；如生成的积木被编辑或连接到其他积木，更新和删除会拒绝执行，请手动管理该脚本。新文件不会覆盖已有文件。该功能只在运行开始后生效，不能保证早于其他启动脚本执行，也不能保证之后不会被其他脚本修改。
 
-例如 `node src/runtime-transparency-cli.js set input.bcm4 actors <角色ID> 50 output.bcm4`；将 `50` 改为 `remove` 可删除工具生成的脚本，`get` 输出 `{"runtimeTransparency":50}`，没有该脚本时为 `null`。此值代表透明程度，0 为不透明、100 为完全透明；它不会检测或改写用户自行添加的透明度积木。其他编译流程如果替换整个实体工作区，也会替换这段启动脚本，需在编译后重新设置。
+例如 `node src/cli/runtime-transparency-cli.js set input.bcm4 actors <角色ID> 50 output.bcm4`；将 `50` 改为 `remove` 可删除工具生成的脚本，`get` 输出 `{"runtimeTransparency":50}`，没有该脚本时为 `null`。此值代表透明程度，0 为不透明、100 为完全透明；它不会检测或改写用户自行添加的透明度积木。其他编译流程如果替换整个实体工作区，也会替换这段启动脚本，需在编译后重新设置。
 
 `output/runtime-transparency-validation.bcm4` 已在本机原生编辑器导入并运行：积木显示设置透明度为 50，运行时角色变淡，停止后恢复。编辑器保存后，接口可识别并更新或删除该脚本；更新为 75 的作品重新导入后积木显示 75，运行时角色变淡，删除后的作品重新导入时该角色工作区为空。

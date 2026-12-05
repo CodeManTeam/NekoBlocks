@@ -2,7 +2,7 @@
   "name": "kitten4-editor",
   "displayName": "Kitten4 Editor",
   "description": "在 VS Code 中打开、编辑和运行 Kitten4 作品。",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "local-kitten4",
   "engines": {
     "vscode": "^1.85.0"
@@ -16,12 +16,37 @@
     "onCustomEditor:kitten4.project",
     "onCommand:kitten4.openProject",
     "onCommand:kitten4.run",
+    "onCommand:kitten4.runWork",
     "onCommand:kitten4.manageProject",
-    "onCommand:kitten4.applySource"
+    "onCommand:kitten4.applySource",
+    "onCommand:kitten4.runSource",
+    "onCommand:kitten4.runSourceChooseTarget",
+    "onCommand:kitten4.exportWork",
+    "onCommand:kitten4.manageWork"
   ],
   "contributes": {
-    "languages": [{"id":"kitten4","aliases":["Kitten4 JavaScript"],"extensions":[".kitten.js"],"configuration":"./language-configuration.json"}],
-    "grammars": [{"language":"kitten4","scopeName":"source.kitten4","path":"./syntaxes/kitten4.tmLanguage.json","embeddedLanguages":{"source.js":"javascript"}}],
+    "languages": [
+      {
+        "id": "kitten4",
+        "aliases": [
+          "Kitten4 JavaScript"
+        ],
+        "extensions": [
+          ".kitten.js"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "kitten4",
+        "scopeName": "source.kitten4",
+        "path": "./syntaxes/kitten4.tmLanguage.json",
+        "embeddedLanguages": {
+          "source.js": "javascript"
+        }
+      }
+    ],
     "commands": [
       {
         "command": "kitten4.openProject",
@@ -32,8 +57,47 @@
         "title": "Kitten4: 运行作品",
         "icon": "$(run)"
       },
-      {"command":"kitten4.manageProject","title":"Kitten4: 管理屏幕、角色和造型","icon":"$(list-tree)"},
-      {"command":"kitten4.applySource","title":"Kitten4: 将源码应用到角色或屏幕"}
+      {
+        "command": "kitten4.manageProject",
+        "title": "Kitten4: 管理屏幕、角色和造型",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "kitten4.applySource",
+        "title": "Kitten4: 将源码应用到角色或屏幕"
+      },
+      {
+        "command": "kitten4.runSource",
+        "title": "Kitten4: 编译并运行当前源码",
+        "icon": "$(run)"
+      },
+      {
+        "command": "kitten4.runWork",
+        "title": "Kitten4: 构建并运行 work.json 项目",
+        "icon": "$(run)"
+      },
+      {
+        "command": "kitten4.runSourceChooseTarget",
+        "title": "Kitten4: 选择源码运行目标并运行"
+      },
+      {
+        "command": "kitten4.exportWork",
+        "title": "Kitten4: 导出 work.json 项目",
+        "icon": "$(export)"
+      },
+      {
+        "command": "kitten4.manageWork",
+        "title": "Kitten4: 管理 work.json 项目",
+        "icon": "$(settings-gear)"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "kitten4.runSource",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
+        "when": "editorLangId == kitten4"
+      }
     ],
     "configuration": {
       "title": "Kitten4 Editor",
@@ -43,7 +107,11 @@
           "default": "http://127.0.0.1:8123/kitten4/",
           "description": "已启动的 Kitten4 编辑器地址。"
         },
-        "kitten4.toolkitPath": {"type":"string","default":"","description":"Code to Kitten 工具目录，包含 src/project-assets.js 和 src/project-properties.js。留空时尝试当前工作区。"}
+        "kitten4.toolkitPath": {
+          "type": "string",
+          "default": "",
+          "description": "Code to Kitten 工具目录，包含 src/project/project-assets.js 和 src/project/project-properties.js。留空时尝试当前工作区。"
+        }
       }
     },
     "customEditors": [
@@ -68,7 +136,31 @@
           "when": "activeCustomEditorId == kitten4.project",
           "group": "navigation"
         },
-        {"command":"kitten4.manageProject","when":"activeCustomEditorId == kitten4.project","group":"navigation"}
+        {
+          "command": "kitten4.manageProject",
+          "when": "activeCustomEditorId == kitten4.project",
+          "group": "navigation"
+        },
+        {
+          "command": "kitten4.runSource",
+          "when": "resourceLangId == kitten4",
+          "group": "navigation"
+        },
+        {
+          "command": "kitten4.runWork",
+          "when": "resourceFilename == work.json",
+          "group": "navigation"
+        },
+        {
+          "command": "kitten4.exportWork",
+          "when": "resourceFilename == work.json",
+          "group": "navigation"
+        },
+        {
+          "command": "kitten4.manageWork",
+          "when": "resourceFilename == work.json",
+          "group": "navigation"
+        }
       ]
     }
   }

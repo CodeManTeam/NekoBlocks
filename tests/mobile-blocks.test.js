@@ -1,8 +1,8 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {parseJavaScript}=require('../src/javascript-source');
-const {compileSource}=require('../src/source-compiler');
-const {decompileEntity}=require('../src/source-decompiler');
+const {parseJavaScript}=require('../src/compiler/javascript-source');
+const {compileSource}=require('../src/compiler/source-compiler');
+const {decompileEntity}=require('../src/compiler/source-decompiler');
 function project(){const workspace=()=>({blocks:{},connections:{},comments:{}});return {variable_order:['v'],variables:{v:{id:'v',name:'v',is_global:true,type:'any',value:0}},broadcasts:{scene:[]},theatre:{actors:{actor:{scene:'scene',block_data_json:workspace()}},scenes:{scene:{block_data_json:workspace()}}}};}
 test('mobile controller and device blocks round trip',()=>{
  const p=project();const source=parseJavaScript(p,'actors','actor',`onStart(() => { v = mobileSlope('mobile_1','z'); v = mobileRocker('mobile_2','x'); vibrateMobile('mobile_2'); vibrateTimes(3); vibrateDuration(v); });

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createView } = require('../src/workspace-view');
+const { createView } = require('../src/project/workspace-view');
 
 test('renders statement and expression connections without dropping unknown blocks', () => {
   const workspace = {

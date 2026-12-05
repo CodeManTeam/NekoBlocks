@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { compileJavaScriptProject } = require('../src/javascript-project');
+const { compileJavaScriptProject } = require('../src/compiler/javascript-project');
 
 const workspace = () => ({ blocks: {}, connections: {}, comments: {} });
 const template = () => ({ variables: { a: { id: 'a', name: 'i', type: 'any', is_global: false, current_entity: 'a', value: 1 }, b: { id: 'b', name: 'i', type: 'any', is_global: false, current_entity: 'b', value: 2 } }, variable_order: ['a', 'b'], broadcasts: { scene: [] }, theatre: { scenes: { scene: { block_data_json: workspace() } }, actors: { a: { scene: 'scene', block_data_json: workspace() }, b: { scene: 'scene', block_data_json: workspace() } } } });
@@ -32,7 +32,7 @@ test('CLI leaves no output when a later entity fails and refuses duplicate targe
     const manifest = { version: 1, entities: [{ kind: 'actors', id: 'a', file: 'a.js' }, { kind: 'actors', id: 'b', file: 'b.js' }] };
     fs.writeFileSync(path.join(dir, 'project.json'), JSON.stringify(manifest));
     const output = path.join(dir, 'out.bcm4');
-    const run = () => spawnSync(process.execPath, [path.join(__dirname, '../src/javascript-project-cli.js'), path.join(dir, 'template.bcm4'), path.join(dir, 'project.json'), output], { encoding: 'utf8' });
+    const run = () => spawnSync(process.execPath, [path.join(__dirname, '../src/cli/javascript-project-cli.js'), path.join(dir, 'template.bcm4'), path.join(dir, 'project.json'), output], { encoding: 'utf8' });
     const failure = run();
     assert.notEqual(failure.status, 0);
     assert.match(failure.stderr, /b\.js: 1:17: Unsupported statement/);

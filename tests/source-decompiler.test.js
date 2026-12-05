@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { compileSource } = require('../src/source-compiler');
-const { decompileEntity } = require('../src/source-decompiler');
+const { compileSource } = require('../src/compiler/source-compiler');
+const { decompileEntity } = require('../src/compiler/source-decompiler');
 
 function template() {
   return { variables: {}, variable_order: [], broadcasts: { scene: [] }, theatre: { actors: { actor: { scene: 'scene', block_data_json: { blocks: {}, connections: {}, comments: {} } } }, scenes: { scene: { block_data_json: { blocks: {}, connections: {}, comments: {} } } } } };
@@ -434,7 +434,7 @@ test('all-entity roundtrip CLI checks and writes a new file without overwriting'
     const input = path.join(dir, 'input.bcm4');
     const output = path.join(dir, 'output.bcm4');
     fs.writeFileSync(input, JSON.stringify(template()));
-    const cli = path.join(__dirname, '../src/source-roundtrip-cli.js');
+    const cli = path.join(__dirname, '../src/cli/source-roundtrip-cli.js');
     const run = () => spawnSync(process.execPath, [cli, input, output], { encoding: 'utf8' });
     assert.equal(run().status, 0);
     const before = fs.readFileSync(output, 'utf8');

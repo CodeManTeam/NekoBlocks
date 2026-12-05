@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { compile, parse } = require('../src/compile');
+const { compile, parse } = require('../src/compiler/compile');
 
 function template() {
   const blocks = Object.fromEntries(['start_on_click', 'self_change_coordinate', 'math_number'].map(type => [type, { type, fields: {}, shadows: {}, field_constraints: {}, field_extra_attr: {} }]));

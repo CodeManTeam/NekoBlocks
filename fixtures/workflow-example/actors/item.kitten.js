@@ -1,0 +1,3 @@
+onStart(() => {
+  otherResult = 10;
+});

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "name": "workflow-example",
+  "size": {
+    "width": 960,
+    "height": 720
+  },
+  "variables": [
+    {
+      "name": "score",
+      "value": 0,
+      "visible": true,
+      "theme": "score"
+    },
+    {
+      "name": "otherResult",
+      "value": 0,
+      "visible": true
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Main",
+      "file": "scenes/main.kitten.js",
+      "actors": [
+        {
+          "name": "Player",
+          "file": "actors/player.kitten.js"
+        },
+        {
+          "name": "Item",
+          "file": "actors/item.kitten.js"
+        }
+      ]
+    }
+  ]
+}

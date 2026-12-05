@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { exportProject, buildProject, validateWorkspace } = require('../src/workspace-project');
+const { exportProject, buildProject, validateWorkspace } = require('../src/project/workspace-project');
 
 test('exports and rebuilds the complete project without changing unrelated data', t => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kitten-'));

@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseJavaScript } = require('../src/javascript-source');
-const { compileSource } = require('../src/source-compiler');
-const { decompileEntity } = require('../src/source-decompiler');
+const { parseJavaScript } = require('../src/compiler/javascript-source');
+const { compileSource } = require('../src/compiler/source-compiler');
+const { decompileEntity } = require('../src/compiler/source-decompiler');
 
 function project() {
   return { variable_order: ['score', 'local'], broadcasts: { scene: [] }, variables: { score: { id: 'score', name: 'score', is_global: true, type: 'any', value: 0 }, local: { id: 'local', name: 'i', is_global: false, current_entity: 'actor', type: 'any', value: 1 } }, theatre: { actors: { actor: { scene: 'scene', block_data_json: { blocks: {}, connections: {}, comments: {} } }, other: { block_data_json: { blocks: { root: { id: 'root', type: 'start_on_click', parent_id: null } }, connections: { root: {} }, comments: {} } } }, scenes: { scene: { block_data_json: { blocks: {}, connections: {}, comments: {} } } } } };
@@ -125,7 +125,7 @@ test('JavaScript CLI writes a scoped project and refuses overwriting', () => {
     const template = path.join(dir, 'template.bcm4'), js = path.join(dir, 'input.js'), output = path.join(dir, 'output.bcm4');
     fs.writeFileSync(template, JSON.stringify(project()));
     fs.writeFileSync(js, 'onStart(() => { score = 7; });');
-    const run = () => spawnSync(process.execPath, [path.join(__dirname, '../src/javascript-source-cli.js'), '--bcm4', template, 'actors', 'actor', js, output], { encoding: 'utf8' });
+    const run = () => spawnSync(process.execPath, [path.join(__dirname, '../src/cli/javascript-source-cli.js'), '--bcm4', template, 'actors', 'actor', js, output], { encoding: 'utf8' });
     assert.equal(run().status, 0);
     const result = JSON.parse(fs.readFileSync(output, 'utf8'));
     assert.equal(decompileEntity(result, 'actors', 'actor').entities[0].scripts[0].body[0].value.value, 7);

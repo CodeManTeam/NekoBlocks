@@ -1,8 +1,8 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {parseJavaScript}=require('../src/javascript-source');
-const {compileSource}=require('../src/source-compiler');
-const {decompileEntity}=require('../src/source-decompiler');
+const {parseJavaScript}=require('../src/compiler/javascript-source');
+const {compileSource}=require('../src/compiler/source-compiler');
+const {decompileEntity}=require('../src/compiler/source-decompiler');
 const p=()=>({variable_order:['v'],broadcasts:{scene:[]},variables:{v:{id:'v',name:'v',is_global:true,type:'any',value:0}},theatre:{actors:{actor:{scene:'scene',block_data_json:{blocks:{},connections:{},comments:{}}}},scenes:{scene:{block_data_json:{blocks:{},connections:{},comments:{}}}}}});
 test('wait until and repeat until preserve conditions and statements',()=>{
  const project=p(),source=parseJavaScript(project,'actors','actor','onStart(() => { waitUntil(v > 0); repeatUntil(v > 10, () => { v += 1; }); });');

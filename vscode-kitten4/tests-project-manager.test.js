@@ -23,13 +23,18 @@ test('manager renames an existing costume',async()=>{
  const p=fixture(),s=setup(p,[x=>!!x.scene,x=>x.entity?.id==='a',x=>x.id==='renameStyle',x=>x.styleId==='style'],['新造型']);
  await manageProject(s.vscode,s.provider);assert.equal(s.calls[0].result.theatre.styles.style.name,'新造型');assert.equal(p.theatre.styles.style.name,'造型');
 });
+test('manager replaces a costume image through a selected PNG',async()=>{
+ const p=fixture(),s=setup(p,[x=>!!x.scene,x=>x.entity?.id==='a',x=>x.id==='replaceStyleImage',x=>x.styleId==='style']);
+ s.vscode.window.showOpenDialog=async()=>[{fsPath:'new.png'}];s.vscode.workspace.fs={readFile:async()=>Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8DwHwQBEPgD/U6VwW8AAAAASUVORK5CYII=','base64')};
+ await manageProject(s.vscode,s.provider);assert.equal(s.calls[0].result.theatre.styles.style.id,'style');assert.match(s.calls[0].result.theatre.styles.style.url,/^data:image\/png;base64,/);assert.equal(p.theatre.styles.style.url,undefined);
+});
 test('manager edits a list initial value with JSON',async()=>{
  const p=fixture();p.variables.list={id:'list',name:'清单',type:'list',is_global:true,value:[1]};
  const s=setup(p,[x=>x.action==='variables',x=>x.variable?.id==='list',x=>x.label==='value'],['[3,7]']);
  await manageProject(s.vscode,s.provider);assert.deepEqual(s.calls[0].result.variables.list.value,[3,7]);assert.deepEqual(p.variables.list.value,[1]);
 });
 test('manager sets and removes runtime transparency without modifying the original',async()=>{
- const api=require('../src/runtime-transparency'),p=fixture();
+ const api=require('../src/project/runtime-transparency'),p=fixture();
  const select=[x=>!!x.scene,x=>x.entity?.id==='a',x=>x.id==='runtimeTransparency'];
  const s=setup(p,[...select],['50']);await manageProject(s.vscode,s.provider);
  assert.equal(api.inspectRuntimeTransparency(s.calls[0].result,'actors','a'),50);

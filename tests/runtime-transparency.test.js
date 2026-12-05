@@ -1,5 +1,5 @@
-const test=require('node:test');const assert=require('node:assert/strict');const {setRuntimeTransparency,inspectRuntimeTransparency}=require('../src/runtime-transparency');
-const {compileSource}=require('../src/source-compiler');
+const test=require('node:test');const assert=require('node:assert/strict');const {setRuntimeTransparency,inspectRuntimeTransparency}=require('../src/project/runtime-transparency');
+const {compileSource}=require('../src/compiler/source-compiler');
 const savedWorkspace=require('../fixtures/runtime-transparency-editor-workspace.json');
 const id='actor-1';const template={variables:{},theatre:{actors:{[id]:{name:'Actor',block_data_json:{blocks:{},connections:{},comments:{}}}},scenes:{}}};
 test('runtime transparency adds, updates, and removes only its independent script',()=>{

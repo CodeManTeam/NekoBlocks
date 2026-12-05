@@ -8,7 +8,7 @@
 
 ```powershell
 node fixtures/interactive-cube/prepare-template.js 'F:\NewSystem\Desktop\CodemaoSaver\input\test_simple.bcm4' 'output\interactive-cube-template-new.bcm4'
-node src/javascript-project-cli.js 'output\interactive-cube-template-new.bcm4' fixtures/interactive-cube/project.json 'output\interactive-cube-new.bcm4'
+node src/cli/javascript-project-cli.js 'output\interactive-cube-template-new.bcm4' fixtures/interactive-cube/project.json 'output\interactive-cube-new.bcm4'
 ```
 
 源码 `cube.js` 编译成可编辑积木；`mouseX()` 和 `mouseY()` 对应原生 `get_mouse_info`。投影、画笔和速度衰减均在作品内执行。模板准备脚本在副本中清除原有脚本及无关角色。
