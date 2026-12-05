@@ -3,6 +3,7 @@ node_modules/
 dist/
 coverage/
 .cache/
+.npm/
 __pycache__/
 *.py[cod]
 local/
@@ -10,12 +11,16 @@ output/
 
 # Logs and local environment
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 .env
 .env.*
 !.env.example
 !.env.*.example
 
 # Local editor and operating system files
+.vscode-test/
 .DS_Store
 Thumbs.db
 Desktop.ini
@@ -26,3 +31,5 @@ Desktop.ini
 # VS Code extension packages; keep the package referenced by the installation guide
 *.vsix
 !vscode-kitten4/kitten4-editor-0.4.0.vsix
+/works/*
+/tests/*

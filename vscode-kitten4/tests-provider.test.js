@@ -72,9 +72,9 @@ test('actor source runs its work project and exports the compiled project',async
   p.openWorkPreview=async value=>{preview=value;};
   vscode.Uri={file:fsPath=>({scheme:'file',fsPath})};
   vscode.workspace={getConfiguration:()=>({get:()=>''}),workspaceFolders:[],textDocuments:[]};
-  vscode.window={activeTextEditor:{document:{uri:{scheme:'file',fsPath:source}}},showInformationMessage:()=>{},showSaveDialog:async()=>({scheme:'file',fsPath:output})};
+  vscode.window={activeTextEditor:{document:{uri:{scheme:'file',fsPath:source}}},showInformationMessage:()=>{},showSaveDialog:async()=>({scheme:'file',fsPath:output}),showWarningMessage:async()=> '覆盖'};
   await p.runSource(); assert.equal(Object.keys(preview.theatre.actors).length,2);
   await p.exportWork(); assert.equal(Object.keys(JSON.parse(fs.readFileSync(output,'utf8')).theatre.actors).length,2);
-  await assert.rejects(()=>p.exportWork(),/Output already exists/);
+  await p.exportWork(); assert.equal(Object.keys(JSON.parse(fs.readFileSync(output,'utf8')).theatre.actors).length,2);
  } finally {fs.rmSync(dir,{recursive:true,force:true});}
 });

@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "name": "OOP Counter",
+  "variables": [{ "name": "result", "value": 0, "visible": true }],
+  "scenes": [{ "name": "Main", "actors": [{ "name": "Counter", "file": "counter.kitten.js" }] }]
+}

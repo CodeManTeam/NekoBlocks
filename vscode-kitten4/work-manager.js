@@ -29,6 +29,7 @@ function findWorkForSource(file, beforeRead = () => {}) {
           ...(scene.actors || []).map((actor) => actor.file),
         ])
         .filter((value) => typeof value === 'string');
+      sources.push(...(config.format === 'kitten4-project' ? (config.entities || []).filter(entity => entity.mode === 'code').map(entity => entity.file) : []));
       if (sources.some((source) => samePath(path.resolve(dir, source), file)))
         return candidate;
     }
@@ -181,6 +182,11 @@ async function manageWork(vscode, uri) {
         [
           { label: '修改初始值', id: 'value' },
           { label: '修改名称', id: 'name' },
+          { label: '初始显示位置（X、Y）', id: 'position' },
+          { label: '初始显示偏移（X、Y）', id: 'offset' },
+          { label: '初始显示状态', id: 'visible' },
+          { label: '初始显示缩放', id: 'scale' },
+          { label: '初始显示样式', id: 'theme' },
           { label: '删除', id: 'delete' },
         ],
         '选择操作',
@@ -206,6 +212,69 @@ async function manageWork(vscode, uri) {
         )
           throw new Error('变量名称无效或重复');
         item.name = name;
+      } else if (operation.id === 'position' || operation.id === 'offset') {
+        const label =
+          operation.id === 'position' ? '初始显示位置' : '初始显示偏移';
+        const point = item[operation.id] || { x: 0, y: 0 };
+        const next = {};
+        for (const axis of ['x', 'y']) {
+          const raw = await vscode.window.showInputBox({
+            prompt: `${label} ${axis.toUpperCase()}（-1000000 到 1000000）`,
+            value: String(point[axis] ?? 0),
+            validateInput: (value) =>
+              value.trim() &&
+              Number.isFinite(Number(value)) &&
+              Math.abs(Number(value)) <= 1000000
+                ? undefined
+                : '请输入范围内的数字',
+          });
+          if (raw === undefined) return;
+          const value = Number(raw);
+          if (
+            !raw.trim() ||
+            !Number.isFinite(value) ||
+            Math.abs(value) > 1000000
+          )
+            throw new Error('坐标必须是范围内的数字');
+          next[axis] = value;
+        }
+        item[operation.id] = next;
+      } else if (operation.id === 'visible') {
+        const selected = await pick(
+          [
+            { label: '显示', value: true },
+            { label: '隐藏', value: false },
+          ],
+          '选择初始显示状态',
+        );
+        if (!selected) return;
+        item.visible = selected.value;
+      } else if (operation.id === 'theme') {
+        const selected = await pick(
+          [
+            { label: '普通（common）', value: 'common' },
+            { label: '计分（score）', value: 'score' },
+            { label: '纯净（pure）', value: 'pure' },
+          ],
+          '选择初始显示样式',
+        );
+        if (!selected) return;
+        item.theme = selected.value;
+      } else if (operation.id === 'scale') {
+        const raw = await vscode.window.showInputBox({
+          prompt: '初始显示缩放（0.01 到 100）',
+          value: String(item.scale ?? 1),
+        });
+        if (raw === undefined) return;
+        const value = Number(raw);
+        if (
+          !raw.trim() ||
+          !Number.isFinite(value) ||
+          value < 0.01 ||
+          value > 100
+        )
+          throw new Error('显示缩放必须在 0.01 到 100 之间');
+        item.scale = value;
       } else {
         const raw = await vscode.window.showInputBox({
           prompt: '初始值（JSON）',

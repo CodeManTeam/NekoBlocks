@@ -12,9 +12,12 @@
   ],
   "main": "./extension.js",
   "activationEvents": [
+    "workspaceContains:**/work.json",
     "onLanguage:kitten4",
     "onCustomEditor:kitten4.project",
     "onCommand:kitten4.openProject",
+    "onCommand:kitten4.importProject",
+    "onCommand:kitten4.switchProjectEntityMode",
     "onCommand:kitten4.run",
     "onCommand:kitten4.runWork",
     "onCommand:kitten4.manageProject",
@@ -22,7 +25,8 @@
     "onCommand:kitten4.runSource",
     "onCommand:kitten4.runSourceChooseTarget",
     "onCommand:kitten4.exportWork",
-    "onCommand:kitten4.manageWork"
+    "onCommand:kitten4.manageWork",
+    "onView:kitten4.workSidebar"
   ],
   "contributes": {
     "languages": [
@@ -51,6 +55,16 @@
       {
         "command": "kitten4.openProject",
         "title": "Kitten4: 打开作品"
+      },
+      {
+        "command": "kitten4.importProject",
+        "title": "Kitten4: 导入作品为项目",
+        "icon": "$(folder-library)"
+      },
+      {
+        "command": "kitten4.switchProjectEntityMode",
+        "title": "Kitten4: 切换项目实体代码/积木模式",
+        "icon": "$(symbol-boolean)"
       },
       {
         "command": "kitten4.run",
@@ -160,6 +174,24 @@
           "command": "kitten4.manageWork",
           "when": "resourceFilename == work.json",
           "group": "navigation"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "kitten4",
+          "title": "Kitten4",
+          "icon": "media/kitten.svg"
+        }
+      ]
+    },
+    "views": {
+      "kitten4": [
+        {
+          "type": "webview",
+          "id": "kitten4.workSidebar",
+          "name": "舞台与角色"
         }
       ]
     }

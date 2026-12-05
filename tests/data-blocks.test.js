@@ -169,10 +169,11 @@ test('scene membership accepts dynamic screen names and indices', () => {
 
 test('boolean constants and negation require boolean operands', () => {
   const p=project();
-  const source=parseJavaScript(p,'actors','actor',`onStart(() => { if (boolValue('TRUE')) { v = 1; } if (boolNot(numberIs('EVEN', 2))) { v = 2; } });`);
+  const source=parseJavaScript(p,'actors','actor',`onStart(() => { if (true) { v = 1; } if (boolValue('TRUE')) { v = 2; } if (boolNot(numberIs('EVEN', 2))) { v = 3; } if (!numberIs('ODD', 2) && !false) { v = 4; } });`);
   const out=compileSource(p,source,{scoped:true});
   assert.deepEqual(decompileEntity(out,'actors','actor'),source);
   assert.throws(()=>parseJavaScript(p,'actors','actor',`onStart(() => { if (boolNot(5)) {} });`), /requires a boolean expression/);
+  assert.throws(()=>parseJavaScript(p,'actors','actor',`onStart(() => { if (!5) {} });`), /Logical negation requires a boolean expression/);
 });
 
 

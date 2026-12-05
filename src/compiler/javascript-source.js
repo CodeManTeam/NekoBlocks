@@ -51,6 +51,18 @@ function parsePlainJavaScript(project, kind, entityId, text) {
       fail(node || ast, `Expected an existing ${type} cloud ID`);
     return node.value;
   };
+  const isBooleanExpression = (value) =>
+    !!value &&
+    [
+      'compare',
+      'keyPressed',
+      'touchingMouse',
+      'collision',
+      'touchingColor',
+      'mouse',
+      ...Object.keys(FACE_PREDICATES),
+      ...extensions.flatMap((e) => e.booleanTypes || []),
+    ].includes(value.type);
   const functions = collectDeclarations(ast, variables, byName, fail);
   const expression = (node, scope) => {
     if (
@@ -61,6 +73,8 @@ function parsePlainJavaScript(project, kind, entityId, text) {
       return { type: 'number', value: node.value };
     if (node.type === 'Literal' && typeof node.value === 'string')
       return { type: 'text', value: node.value };
+    if (node.type === 'Literal' && typeof node.value === 'boolean')
+      return { type: 'boolValue', option: node.value ? 'TRUE' : 'FALSE' };
     if (
       node.type === 'UnaryExpression' &&
       node.operator === '-' &&
@@ -69,6 +83,23 @@ function parsePlainJavaScript(project, kind, entityId, text) {
       Number.isFinite(node.argument.value)
     )
       return { type: 'number', value: -node.argument.value };
+    if (node.type === 'UnaryExpression' && node.operator === '-') {
+      const value = expression(node.argument, scope);
+      if (['text', 'join', 'username', 'answer'].includes(value.type))
+        fail(node, 'Unary minus requires a numeric value');
+      return {
+        type: 'binary',
+        operator: 'MULTIPLY',
+        left: { type: 'number', value: -1 },
+        right: value,
+      };
+    }
+    if (node.type === 'UnaryExpression' && node.operator === '!') {
+      const value = expression(node.argument, scope);
+      if (!isBooleanExpression(value))
+        fail(node, 'Logical negation requires a boolean expression');
+      return { type: 'boolNot', value };
+    }
     if (node.type === 'Identifier')
       return scope.has(node.name)
         ? { type: 'parameter', name: node.name }
@@ -239,6 +270,26 @@ function parsePlainJavaScript(project, kind, entityId, text) {
         left: expression(node.arguments[0], scope),
         right: expression(node.arguments[1], scope),
       };
+    if (
+      node.type === 'CallExpression' &&
+      node.callee.type === 'MemberExpression' &&
+      !node.callee.computed &&
+      node.callee.object.type === 'Identifier' &&
+      node.callee.object.name === 'Math' &&
+      ['abs', 'sqrt'].includes(node.callee.property.name)
+    ) {
+      if (node.optional || node.callee.optional)
+        fail(node, 'Optional Math calls are unsupported');
+      if (scope.has('Math') || byName.has('Math') || functions.has('Math'))
+        fail(node.callee.object, 'Math is shadowed by a declaration or project variable');
+      if (node.arguments.length !== 1)
+        fail(node, `Math.${node.callee.property.name} expects one argument`);
+      return {
+        type: 'mathUnary',
+        option: node.callee.property.name === 'abs' ? 'ABS' : 'ROOT',
+        value: expression(node.arguments[0], scope),
+      };
+    }
     if (
       node.type === 'CallExpression' &&
       node.callee.type === 'Identifier' &&
@@ -413,6 +464,12 @@ function parsePlainJavaScript(project, kind, entityId, text) {
           left: expression(node.left, scope),
           right: expression(node.right, scope),
         };
+      if (node.operator === '%')
+        return {
+          type: 'modulo',
+          left: expression(node.left, scope),
+          right: expression(node.right, scope),
+        };
     }
     const extended = runHook('parseExpression', node, {
       expression,
@@ -466,18 +523,7 @@ function parsePlainJavaScript(project, kind, entityId, text) {
   };
   const conditionExpression = (node, scope) => {
     const value = expression(node, scope);
-    if (
-      ![
-        'compare',
-        'keyPressed',
-        'touchingMouse',
-        'collision',
-        'touchingColor',
-        'mouse',
-        ...Object.keys(FACE_PREDICATES),
-        ...extensions.flatMap((e) => e.booleanTypes || []),
-      ].includes(value.type)
-    )
+    if (!isBooleanExpression(value) && value.type !== 'logical')
       fail(node, 'Conditions require a comparison or boolean sensor');
     return value;
   };
@@ -526,11 +572,13 @@ function parsePlainJavaScript(project, kind, entityId, text) {
     if (node.type === 'IfStatement') {
       if (
         node.consequent.type !== 'BlockStatement' ||
-        (node.alternate && node.alternate.type !== 'BlockStatement')
+        (node.alternate && !['BlockStatement', 'IfStatement'].includes(node.alternate.type))
       )
-        fail(node, 'If branches must use braces; else if is unsupported');
+        fail(node, 'If branches must use braces');
       const yes = body(node.consequent.body, scope),
-        no = node.alternate ? body(node.alternate.body, scope) : [];
+        no = node.alternate?.type === 'IfStatement'
+          ? [statement(node.alternate, scope)]
+          : node.alternate ? body(node.alternate.body, scope) : [];
       if (node.test.type === 'LogicalExpression')
         return conditional(node.test, scope, yes, no);
       return {
@@ -543,16 +591,42 @@ function parsePlainJavaScript(project, kind, entityId, text) {
     if (node.type !== 'ExpressionStatement')
       fail(node, 'Unsupported statement');
     const expr = node.expression;
+    if (expr.type === 'UpdateExpression' && expr.argument.type === 'Identifier') {
+      if (scope.has(expr.argument.name))
+        fail(expr.argument, 'Function parameters cannot be assigned');
+      return {
+        type: 'change',
+        ...ref(expr.argument),
+        value: { type: 'number', value: expr.operator === '++' ? 1 : -1 },
+      };
+    }
     if (
       expr.type === 'AssignmentExpression' &&
-      ['=', '+='].includes(expr.operator)
+      ['=', '+=', '-=', '*=', '/=', '%='].includes(expr.operator)
     ) {
       if (scope.has(expr.left.name))
         fail(expr.left, 'Function parameters cannot be assigned');
+      const variable = ref(expr.left);
+      const value = expression(expr.right, scope);
+      if (expr.operator === '%=') return {
+        type: 'set',
+        ...variable,
+        value: { type: 'modulo', left: { type: 'variable', ...variable }, right: value },
+      };
+      if (!['=', '+='].includes(expr.operator)) return {
+        type: 'set',
+        ...variable,
+        value: {
+          type: 'binary',
+          operator: { '-=': 'MINUS', '*=': 'MULTIPLY', '/=': 'DIVIDE', '%=': 'MODULO' }[expr.operator],
+          left: { type: 'variable', ...variable },
+          right: value,
+        },
+      };
       return {
         type: expr.operator === '=' ? 'set' : 'change',
-        ...ref(expr.left),
-        value: expression(expr.right, scope),
+        ...variable,
+        value,
       };
     }
     if (

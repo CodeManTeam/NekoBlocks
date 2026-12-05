@@ -29,9 +29,17 @@
     api.load(text).then(function () {
       lastSnapshot = JSON.stringify(api.snapshot()); ready = true; document.body.classList.add('kitten4-loaded');
       if (preview) {
-        
-        var begin = document.getElementById('btn_trigger');
-        if (begin) begin.click(); else console.warn('Kitten4 preview start button not found');
+        // The editor can recreate the start button after the bcm4 load event.
+        // Retry briefly so preview mode actually enters the runtime instead of
+        // leaving the stage in edit mode with the control hidden by preview CSS.
+        var tries = 0;
+        var startPreview = function () {
+          var begin = document.getElementById('btn_trigger');
+          if (begin) { begin.click(); return; }
+          if (++tries < 20) setTimeout(startPreview, 250);
+          else console.warn('Kitten4 preview start button not found');
+        };
+        setTimeout(startPreview, 250);
       } else send('loaded', lastSnapshot);
       if (start) start();
     }).catch(function (e) { status('作品加载失败：' + e.message); send('error', e.message); });

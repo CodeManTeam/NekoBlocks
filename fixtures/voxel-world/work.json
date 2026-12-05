@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Voxel World",
+  "size": { "width": 960, "height": 720 },
+  "variables": [
+    { "name": "FPS", "value": 0, "visible": true, "position": { "x": -440, "y": 310 } },
+    { "name": "Block", "value": 1, "visible": true, "position": { "x": -440, "y": 265 } },
+    { "id": "heights", "name": "heights", "type": "list", "value": [] },
+    { "id": "materials", "name": "materials", "type": "list", "value": [] }
+  ],
+  "scenes": [{ "name": "World", "actors": [{ "name": "Voxel Renderer", "file": "world.js" }] }]
+}

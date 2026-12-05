@@ -34,7 +34,6 @@ test('supports explicit local variable IDs and reports line and column for unsup
   const output = compileSource(p, source, { scoped: true });
   assert.equal(Object.values(output.theatre.actors.actor.block_data_json.blocks).find(block => block.type === 'variables_set').fields.VAR, 'local');
   assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => {\n while (true) {}\n});'), /2:2: Unsupported statement/);
-  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = 2 % 1; });'), /Unsupported expression/);
   assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { if (score === 1) {} });'), /Unsupported expression/);
   assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = score && i; });'), /Unsupported expression/);
   assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'function f(wait) { wait(1); }'), /cannot shadow/);

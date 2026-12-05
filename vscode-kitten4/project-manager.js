@@ -11,8 +11,24 @@ function loadTool(vscode, moduleName) {
     path.resolve(__dirname, '..'),
   ].filter(Boolean);
   for (const root of roots) {
-    const groups = { 'javascript-source': 'compiler', 'source-compiler': 'compiler', 'oop-lowering': 'compiler', 'work-project': 'project', 'project-assets': 'project', 'project-properties': 'project', 'runtime-transparency': 'project', 'cdn-publish-file': 'publish' };
-    const target = path.join(root, 'src', groups[moduleName] || 'project', moduleName + '.js');
+    const groups = {
+      'javascript-source': 'compiler',
+      'source-compiler': 'compiler',
+      'oop-lowering': 'compiler',
+      'work-project': 'project',
+      'import-project': 'project',
+      'build-output': 'project',
+      'project-assets': 'project',
+      'project-properties': 'project',
+      'runtime-transparency': 'project',
+      'cdn-publish-file': 'publish',
+    };
+    const target = path.join(
+      root,
+      'src',
+      groups[moduleName] || 'project',
+      moduleName + '.js',
+    );
     if (require('node:fs').existsSync(target)) return require(target);
   }
   throw new Error(
@@ -236,13 +252,11 @@ async function manageProject(vscode, provider) {
     return;
   }
   if (selected.action === 'variables') {
-    const rows = properties
-      .exportProperties(project)
-      .variables.map((v) => ({
-        label: project.variables[v.id]?.name || v.id,
-        description: v.id,
-        variable: v,
-      }));
+    const rows = properties.exportProperties(project).variables.map((v) => ({
+      label: project.variables[v.id]?.name || v.id,
+      description: v.id,
+      variable: v,
+    }));
     const selectedVar = await choice(rows, '选择已有变量或列表');
     if (!selectedVar) return;
     const field = (

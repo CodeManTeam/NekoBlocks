@@ -46,7 +46,7 @@ function startProxy(target) {
       response.on('data', c => { size += c.length; if (size > 4 * 1024 * 1024) { proxy.destroy(); res.destroy(); } else chunks.push(c); });
       response.on('end', () => {
         const css = isPreview
-          ? '#kitten_header,#content_blockly,#content_stage,[class*="content_entity--"],[class*="screen_panel_container--"],[class*="footer--"]{display:none!important} #stage-container{top:0!important;left:50%!important;transform:translateX(-50%);height:calc(100% - 52px)!important}'
+          ? '#kitten_header,#content_blockly,#content_stage,[class*="content_entity--"],[class*="screen_panel_container--"],[class*="footer--"]{display:none!important} html,body,#root{width:100%!important;height:100%!important;overflow:hidden!important} #stage-container{top:0!important;left:0!important;transform:none!important;width:100%!important;min-width:0!important;max-width:none!important;height:100%!important} #stage-container [class*="stage--"]{padding:0!important;height:100%!important} #stage-container [class*="stage_vertical_bg--"]{height:100%!important;background:transparent!important} #theatre-main{border:0!important;border-radius:0!important} #theater-panel{width:100%!important;height:100%!important;min-width:0!important;align-items:center!important} #theatre-main canvas{max-width:100%!important;max-height:100%!important;width:100%!important;height:100%!important;object-fit:contain}'
           : '#kitten_header,#stage-container,#content_stage{display:none!important} #content_draggable_wrap{height:100%!important}';
         const config = JSON.stringify({ key: isPreview ? null : key, preview: isPreview ? new URL(req.url, 'http://localhost').searchParams.get('__k4preview') : null }).replace(/</g, '\\u003c');
         const injection = `<style>${css} body:not(.kitten4-loaded) #root{visibility:hidden} #kitten4-status{position:fixed;inset:0;display:grid;place-items:center;background:#fff;color:#333;font:14px sans-serif;z-index:2147483647} body.kitten4-loaded #kitten4-status{display:none}</style><div id="kitten4-status">正在加载作品…</div><script>window.__kitten4BridgeConfig=${config};${bridge.replace(/<\/script/gi, '<\\/script')}</script>`;
@@ -61,7 +61,7 @@ function startProxy(target) {
   server.on('close',()=>{clearInterval(previewExpiry);previews.clear();});
   return new Promise((resolve,reject) => { server.once('error',reject); server.listen(0,'127.0.0.1',() => {
     const base = `http://127.0.0.1:${server.address().port}${upstream.pathname}`;
-    resolve({ server, key, url: `${base}?__k4key=${key}`, onMessage(listener) { messages.on('message',listener); }, post(message) { queue.push(message); }, createPreview(data) {
+    resolve({ server, key, url: `${base}?__k4key=${key}`, onMessage(listener) { messages.on('message',listener); }, post(message) { queue.push(message); }, releasePreview(url) { const token=new URL(url).searchParams.get('__k4preview'); if(token) previews.delete(token); }, createPreview(data) {
       const now=Date.now(); let size=Buffer.byteLength(data);
       for(const [token,item] of previews) { if(item.expires<=now) previews.delete(token); else size+=Buffer.byteLength(item.data); }
       if(previews.size>=20 || size>256*1024*1024) throw new Error('预览缓存已满，请稍后重试或关闭作品以释放缓存');

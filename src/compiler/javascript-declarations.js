@@ -133,7 +133,7 @@ function collectDeclarations(ast, variables, byName, fail) {
               ? -init.argument.value
               : NaN;
         if (!Number.isFinite(value))
-          fail(declaration, 'Expected a finite numeric initial value');
+          fail(declaration, 'Expected a finite numeric initial value; for string, boolean, null or list initial values, declare the variable in work.json and remove this let declaration');
         const matches = byName.get(name) || [];
         if (
           matches.length > 1 ||

@@ -2,26 +2,27 @@
 
 使用受限 JavaScript 编写 Kitten4 角色或场景脚本，将其编译成可在 Kitten4 编辑器中查看和修改的原生积木；也可管理作品属性、变量、角色和素材。
 
-项目处于实验阶段，输入是 **Kitten4 专用 JavaScript 子集**，不是运行任意 JavaScript 的环境。作品生成需要已有 `.bcm4` 模板。源码应用会替换选中角色或场景的**整个积木工作区**；使用副本，并在编辑器中检查。结构往返、积木显示和真实运行是不同的验证层次；AI 服务、云数据、硬件和部分媒体行为还没有全面验证。
+项目处于实验阶段，输入是 **Kitten4 专用 JavaScript 子集**，不是运行任意 JavaScript 的环境。可以从 `work.json` 创建作品，也可以使用已有 `.bcm4` 模板。源码应用会替换选中角色或场景的**整个积木工作区**；使用副本，并在编辑器中检查。结构往返、积木显示和真实运行是不同的验证层次；AI 服务、云数据、硬件和部分媒体行为还没有全面验证。
 
 ## 快速开始
 
-1. 安装 Node.js 18 或更高版本，在本目录执行 `npm install` 和 `npm test`。
-2. 使用本机 Kitten4 镜像，或自行提供可访问的 Kitten4 编辑器与 `.bcm4` 作品。
-3. 推荐在 VS Code 或 Trae 安装 [Kitten4 Editor 扩展](vscode-kitten4/README.md)，打开作品副本，通过图形界面管理角色、初始属性和素材，并把 `.kitten.js` 源码应用到指定实体。
-4. 也可使用命令行。角色 ID 从模板中获取；输出文件必须不存在：
+推荐从 [`work.json` 项目完整教程](docs/trae-project-guide.md) 开始：安装 Trae 扩展和工具依赖，创建项目，编辑角色脚本，预览并导出作品。
+
+在工具目录执行以下命令可创建项目：
 
 ```powershell
-node src/cli/cli.js --list-actors '<模板.bcm4>'
-node src/cli/javascript-source-cli.js --bcm4 '<模板.bcm4>' actors '<角色ID>' 'fixtures/javascript-sensor-validation.js' 'output/keyboard-example.bcm4'
+npm install
+node src/cli/work-project-cli.js init MyProject
 ```
 
-第二条命令使用带 `let 键盘验证` 和按键动作的示例，**会替换目标角色所有脚本**；它为隔离测试设计，应使用测试模板而非原作品。用 Kitten4 的“文件 → 打开电脑文件”打开生成作品。详细步骤和源码示例见[使用指南](docs/使用指南.md)。
+在 Trae 打开生成的项目目录，配置扩展的 `kitten4.toolkitPath` 指向本工具目录。编辑并保存 `work.json` 和脚本后，可以在扩展中预览和导出。新建作品和图片的实际编辑器兼容性仍在验证。
 
 ## 文档导航
 
-- [使用指南](docs/使用指南.md)：安装、首次编译、属性编辑、资源管理、常见问题。
+- [Trae 项目完整教程](docs/trae-project-guide.md)：创建项目、编辑角色、预览、管理配置和导出。
+- [已有作品使用指南](docs/使用指南.md)：模板编译、属性编辑和资源管理。
 - [VS Code 扩展](vscode-kitten4/README.md)：安装 VSIX、命令、角色和舞台管理、补全及撤销。
+- [性能与调试指南](docs/performance-and-debugging.md) · [API 验证状态索引](docs/api-validation.md)。
 - [JavaScript 子集 API](docs/javascript-api.md)：事件、表达式、控制、角色、列表及源码约束。
 - [标准积木](docs/standard-block-api.md) · [数据与侦测](docs/data-blocks-api.md) · [声音与 MIDI](docs/sound-api.md) · [AI](docs/ai-extension-api.md)。
 - [作品初始属性和透明度](docs/project-properties.md) · [角色、场景与素材 API](docs/project-assets-api.md)。
@@ -52,6 +53,10 @@ JSON DSL 反编译与 JavaScript 前端是不同入口：工具不提供把任�
 `npm test` 检查编译、反编译、校验及管理工具；扩展专项测试在项目根目录运行 `node --test vscode-kitten4/*.test.js`。测试通过不能证明所有参数组合、编辑器版本、外部服务或硬件都可用。尽量使用可恢复的作品副本，检查角色、素材及脚本后再保存。
 
 本地样本和 `output/` 中的文件可能依赖本机路径、第三方资源地址、设备或账号；它们不是项目随处可用的安装资源。视频从其他作品复制时继续引用来源 CDN。对于透明度，目前提供独立的运行时启动积木，不能视为编辑态持久化属性；其执行顺序可能与其他启动脚本互相影响。
-# 无模板创建作品
+## 无模板创建作品
 
 可用 [`work.json`](docs/work-json.md) 创建场景、角色和初始数据并编译源码，无需提供已有 `.bcm4`。新建作品的编辑器和播放器兼容性尚未实测。
+
+## 本地 Web 示例
+
+运行 `npm install`，再运行 `npm run web` 并打开 `http://127.0.0.1:4174`。浏览示例场景与角色，编辑脚本，构建并下载新作品。修改仅在页面内存中，刷新会丢失；新建作品的编辑器与播放器兼容性需人工验收。见 [Web 架构及验收](docs/web-architecture.md)、[产品路线图](docs/product-roadmap.md) 和 [竞品基线](docs/competitive-analysis.md)。

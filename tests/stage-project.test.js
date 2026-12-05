@@ -111,3 +111,45 @@ test('workflow example compiles OOP and independent actor scripts to valid works
   assert.ok(Object.values(actors[1].block_data_json.blocks).some(b => b.type === 'variables_set'));
   assert.equal(Object.values(project.variables).filter(v => v.name === 'score').length, 1);
 });
+
+test('work projects compile multiple named costumes in order', () => {
+  const image=fs.readFileSync(path.join(__dirname,'../fixtures/feature-showcase/assets/snake.png'));
+  const p=createStageProject({version:1,scenes:[{name:'Main',actors:[{name:'Player',costumes:[{name:'idle',image:'idle.png'},{name:'run',image:'run.png'}]},{name:'Item'}]}]},()=>'',()=>image);
+  const actors=Object.values(p.theatre.actors), actor=actors[0];
+  assert.deepEqual(actor.styles.map(id=>p.theatre.styles[id].name),['idle','run']);
+  assert.equal(actor.current_style_id,actor.styles[0]);
+  assert.equal(actors[1].name,'Item');
+  assert.throws(()=>createStageProject({version:1,scenes:[{name:'S',actors:[{name:'A',image:'a.png',costumes:[{name:'x',image:'x.png'}]}]}]},()=>'',()=>image),/both image and costumes/);
+});
+
+test('work.json imports MIDI before compiling references and checks resources', () => {
+  const bytes=Buffer.from('4d546864000000060000000101e04d54726b0000001400ff510307a12000903c648360803c0000ff2f00','hex');
+  const config={version:1,midis:[{id:'song',name:'Music',file:'assets/song.mid'}],scenes:[{name:'Main',actors:[{name:'Player',file:'player.kitten.js'}]}]};
+  const p=createStageProject(config,()=> 'onStart(() => { playMidi(midiRef("song")); });',file=>{assert.equal(file,'assets/song.mid');return bytes;});
+  assert.deepEqual(p.midi_order,['song']);
+  assert.equal(p.midimusic[0][1].data.tracks[0].notes[0].midi,60);
+  const actor=Object.values(p.theatre.actors)[0];
+  assert.ok(Object.values(actor.block_data_json.blocks).some(b=>b.type==='play_midimusic'));
+  assert.throws(()=>createStageProject({...config,midis:[...config.midis,config.midis[0]]},()=>'',()=>bytes),/already exists/);
+  assert.throws(()=>createStageProject(config,()=>'',()=>Buffer.from('bad')),/Invalid MIDI/);
+});
+
+test('explicit development overwrite replaces only after successful compilation', () => {
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'kitten-overwrite-'));
+  try {
+    const cli=path.join(__dirname,'../src/cli/work-project-cli.js'),root=path.join(dir,'project');
+    const run=(...args)=>spawnSync(process.execPath,[cli,...args],{encoding:'utf8'});
+    assert.equal(run('init',root).status,0);
+    const work=path.join(root,'work.json'), source=path.join(root,'actors/player.kitten.js'), output=path.join(root,'output/work.bcm4');
+    assert.equal(run('build',work,output).status,0);
+    const before=fs.readFileSync(output,'utf8');
+    fs.writeFileSync(source,'onStart(() => { while (true) {} });');
+    assert.notEqual(run('build','--overwrite',work,output).status,0);
+    assert.equal(fs.readFileSync(output,'utf8'),before);
+    fs.writeFileSync(source,'onStart(() => { score = 2; });');
+    const updated=run('build','--overwrite',work,output);assert.equal(updated.status,0,updated.stderr);
+    assert.notEqual(fs.readFileSync(output,'utf8'),before);
+    assert.notEqual(run('build','--overwrite',work,work).status,0);
+    assert.notEqual(run('build','--overwrite',work,source).status,0);
+  } finally {fs.rmSync(dir,{recursive:true,force:true});}
+});

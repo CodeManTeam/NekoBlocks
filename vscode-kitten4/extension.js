@@ -9,6 +9,9 @@ const { startProxy } = require('./proxy');
 const { restorePreviewAssets } = require('./preview-assets');
 const { completionProvider, signatureProvider } = require('./completions');
 const { manageProject, loadTool } = require('./project-manager');
+const { WorkSidebar } = require('./work-sidebar');
+const { createAutoBuild } = require('./auto-build');
+const { switchEntityMode } = require('./native-project-manager');
 const {
   selectWork,
   findWorkForSource,
@@ -237,6 +240,7 @@ class Provider {
       Buffer.from(content, 'utf8'),
     );
     document.text = content;
+    this.autoBuild?.onFileSaved(destination.fsPath);
   }
   async revertCustomDocument(document) {
     const content = Buffer.from(
@@ -429,9 +433,12 @@ class Provider {
   }
   async runWork() {
     const uri = await selectWork(vscode);
-    if (!uri) return;
+    if (uri) await this.runWorkFromUri(uri);
+  }
+  async runWorkFromUri(uri) {
+    if (!uri) throw new Error('请先打开 work.json 项目');
     const project = compileSaved(vscode, loadTool, uri);
-    await this.openWorkPreview(project);
+    await this.openWorkPreview(project, uri);
     vscode.window.showInformationMessage(
       '已构建 work.json 临时预览，未写入作品文件。',
     );
@@ -448,18 +455,37 @@ class Provider {
     });
     if (!output) return;
     if (output.scheme !== 'file') throw new Error('输出必须是本地文件');
-    const writer = loadTool(vscode, 'cdn-publish-file');
-    writer.checkOutput(output.fsPath);
+    const writer = loadTool(vscode, 'build-output');
+    let overwrite = false;
+    if (fs.existsSync(output.fsPath)) {
+      const answer = await vscode.window.showWarningMessage(
+        `文件已存在，覆盖 ${output.fsPath}？`,
+        { modal: true },
+        '覆盖',
+      );
+      if (answer !== '覆盖') return;
+      overwrite = true;
+    }
+    writer.checkBuildOutput(output.fsPath, overwrite);
     const project = compileSaved(vscode, loadTool, uri, output.fsPath);
-    writer.writeProject(output.fsPath, project);
+    writer.writeBuildOutput(output.fsPath, project, overwrite);
     vscode.window.showInformationMessage(`已导出作品：${output.fsPath}`);
   }
   async manageWork() {
     const uri = await selectWork(vscode);
     if (uri) await manageWork(vscode, uri);
   }
-  async openWorkPreview(project) {
+  async openWorkPreview(project, uri) {
     if (!this.workProxy) this.workProxy = await editorProxy();
+    let config;
+    try { config = JSON.parse(fs.readFileSync(uri.fsPath, 'utf8').replace(/^\uFEFF/, '')); }
+    catch { throw new Error('无法读取项目清单'); }
+    if (config.format === 'kitten4-project') {
+      if (this.sidebar) return this.sidebar.showStandalone(this.workProxy, project, uri);
+      await this.launchPreview(this.workProxy.createPreview(JSON.stringify(project)));
+      return;
+    }
+    if (this.sidebar) return this.sidebar.show(uri, project);
     await this.launchPreview(
       this.workProxy.createPreview(JSON.stringify(project)),
     );
@@ -473,6 +499,7 @@ class Provider {
   async openPreview(doc, project) {
     if (this.active !== doc || !doc.ready || !doc.proxy)
       throw new Error('作品已关闭或尚未就绪');
+    if (this.sidebar) return this.sidebar.showStandalone(doc.proxy, project);
     await this.launchPreview(doc.proxy.createPreview(JSON.stringify(project)));
   }
   async launchPreview(url) {
@@ -501,6 +528,17 @@ class Provider {
 }
 function activate(context) {
   const provider = new Provider(context);
+  const autoBuild = createAutoBuild(vscode, loadTool);
+  provider.autoBuild = autoBuild;
+  context.subscriptions.push(autoBuild, vscode.workspace.onDidSaveTextDocument(doc => autoBuild.onSave(doc)));
+  provider.sidebar = new WorkSidebar(vscode, provider, loadTool);
+  context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider(
+      'kitten4.workSidebar',
+      provider.sidebar,
+      { webviewOptions: { retainContextWhenHidden: true } },
+    ),
+  );
   context.subscriptions.push({ dispose: () => provider.dispose() });
   context.subscriptions.push(
     vscode.languages.registerCompletionItemProvider(
@@ -612,6 +650,27 @@ function activate(context) {
           files[0],
           'kitten4.project',
         );
+    }),
+    vscode.commands.registerCommand('kitten4.importProject', async () => {
+      const files = await vscode.window.showOpenDialog({ canSelectMany: false, filters: { 'Kitten4 作品': ['bcm4', 'bcm'] }, openLabel: '导入作品为项目' });
+      if (!files?.[0] || files[0].scheme !== 'file') return;
+      const directory = await vscode.window.showSaveDialog({
+        defaultUri: vscode.Uri.file(path.join(path.dirname(files[0].fsPath), `${path.basename(files[0].fsPath, path.extname(files[0].fsPath))}-project`)),
+        saveLabel: '创建项目目录',
+      });
+      if (!directory) return;
+      const importer = loadTool(vscode, 'import-project');
+      const manifest = importer.importBcm4(files[0].fsPath, directory.fsPath);
+      await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(directory.fsPath), { forceNewWindow: false });
+      vscode.window.showInformationMessage(`已导入项目：${manifest.name}。保存源码或 work.json 后将自动构建 dist/work.bcm4。`);
+    }),
+    vscode.commands.registerCommand('kitten4.switchProjectEntityMode', async uri => {
+      try {
+        const target = uri || vscode.window.activeTextEditor?.document?.uri || await selectWork(vscode);
+        await switchEntityMode(vscode, target);
+      } catch (error) {
+        vscode.window.showErrorMessage(`Kitten4：${error.message}`);
+      }
     }),
   );
 }
