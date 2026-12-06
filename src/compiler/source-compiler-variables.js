@@ -115,6 +115,7 @@ function prepareVariables(output, program, options) {
       name: variable.name,
       offset: { x: 0, y: 0 },
       position: { x: -width / 2 + 10, y: height / 2 - 60 },
+      ...(variable.generated ? { __ctk_generated: structuredClone(variable.generated) } : {}),
     };
     if (!Array.isArray(output.variable_order))
       throw new Error(

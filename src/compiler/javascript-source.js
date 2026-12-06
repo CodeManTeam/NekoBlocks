@@ -66,6 +66,7 @@ function parsePlainJavaScript(project, kind, entityId, text, options = {}) {
       ...extensions.flatMap((e) => e.booleanTypes || []),
     ].includes(value.type);
   const functions = collectDeclarations(ast, variables, byName, fail);
+  const generatedReturnFunctions = new Map();
   if (options.functionLocals === true) {
     for (const [name, fn] of functions) {
       fn.locals = new Map();
@@ -77,9 +78,16 @@ function parsePlainJavaScript(project, kind, entityId, text, options = {}) {
             fail(declaration, 'Function local requires an initializer and a unique name that does not shadow a variable or API');
           const digest = createHash('sha256').update(JSON.stringify([kind, entityId, name, local])).digest('hex').slice(0, 24);
           const id = `__ctk_local_${digest}`;
-          if (Object.hasOwn(project.variables || {}, id) || byName.has(id)) fail(declaration, `Generated function local conflicts with existing data: ${id}`);
-          const variable = {id, name:id, global:true, initial:0};
-          variables.push(variable); byName.set(id, [variable]);
+          const marker = {version:1, kind:'functionLocal', entityKind:kind, entityId, functionName:name, localName:local};
+          const existing = project.variables?.[id];
+          const matches = byName.get(id) || [];
+          if (existing) {
+            if (existing.id !== id || existing.name !== id || existing.type !== 'any' || existing.is_global !== true || JSON.stringify(existing.__ctk_generated) !== JSON.stringify(marker) || matches.length !== 1 || matches[0].id !== id || !Array.isArray(project.variable_order) || project.variable_order.filter(item => item === id).length !== 1) fail(declaration, `Generated function local conflicts with existing data: ${id}`);
+          } else {
+            if (matches.length) fail(declaration, `Generated function local conflicts with existing data: ${id}`);
+            const variable = {id, name:id, global:true, initial:0, generated:marker};
+            variables.push(variable); byName.set(id, [variable]);
+          }
           fn.locals.set(local, {name:id, variableId:id, constant:statement.kind === 'const', declaration});
         }
       }
@@ -219,6 +227,37 @@ function parsePlainJavaScript(project, kind, entityId, text, options = {}) {
     return {name:local.name, variableId:local.variableId};
   };
   const expression = (node, scope) => {
+    if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && node.callee.name === 'memoryByte') {
+      if (options.nativeReturnFunctions !== true) fail(node, 'memoryByte requires compiler option nativeReturnFunctions');
+      if (node.optional || node.arguments.length !== 2 || node.arguments.some(arg => arg.type === 'SpreadElement') || node.arguments[0].type !== 'Literal' || typeof node.arguments[0].value !== 'string')
+        fail(node, 'memoryByte requires a literal memory name and an address');
+      const memory = (options.byteMemories || []).find(item => item.name === node.arguments[0].value);
+      if (!memory) fail(node.arguments[0], `Unknown byte memory ${node.arguments[0].value}`);
+      const arg = node.arguments[1];
+      if ((arg.type === 'Literal' && (typeof arg.value !== 'number' || !Number.isInteger(arg.value))) || (arg.type === 'UnaryExpression' && arg.operator === '-' && arg.argument.type === 'Literal' && typeof arg.argument.value !== 'number'))
+        fail(arg, 'memoryByte address must be an integer');
+      const actual = expression(arg, scope);
+      if (['text', 'join', 'username', 'answer', 'boolValue', 'compare'].includes(actual.type)) fail(arg, 'memoryByte address must be an integer');
+      const name = `__ctk_memoryByte_${memory.name}_v1`;
+      if (functions.has(name) || byName.has(name)) fail(node, `Generated function conflicts with existing data: ${name}`);
+      if (!generatedReturnFunctions.has(name)) {
+        const address = {type:'parameter', name:'address'};
+        const num = value => ({type:'number', value});
+        const shardSize = memory.shardSize ?? 32768;
+        const zero = () => ({type:'returnValue', value:num(0)});
+        const tree = (first, end) => {
+          if (end - first === 1) {
+            const id = `__ctk_memory_${memory.name}_${first}`;
+            return {type:'returnValue', value:{type:'listValue', name:id, variableId:id, mode:'first', index:{type:'binary', operator:'ADD', left:{type:'binary', operator:'MINUS', left:address, right:num(first * shardSize)}, right:num(1)}}};
+          }
+          const middle = Math.floor((first + end) / 2);
+          return {type:'if', test:{type:'compare', operator:'LT', left:address, right:num(middle * shardSize)}, then:[tree(first, middle)], else:[tree(middle, end)]};
+        };
+        const guarded = {type:'if', test:{type:'compare', operator:'GTE', left:address, right:num(0)}, then:[{type:'if', test:{type:'compare', operator:'LT', left:address, right:num(memory.size)}, then:[tree(0, Math.ceil(memory.size / shardSize))], else:[zero()]}], else:[zero()]};
+        generatedReturnFunctions.set(name, {name, parameters:['address'], returnsValue:true, body:[guarded]});
+      }
+      return {type:'callValue', name, parameters:['address'], args:[actual]};
+    }
     if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && functions.get(node.callee.name)?.returnsValue) {
       const fn = functions.get(node.callee.name);
       if (node.optional || node.arguments.length !== fn.params.length || node.arguments.some(arg => arg.type === 'SpreadElement')) fail(node, `${node.callee.name} requires ${fn.params.length} arguments`);
@@ -244,53 +283,65 @@ function parsePlainJavaScript(project, kind, entityId, text, options = {}) {
       };
       return expand(fn.result);
     }
-    if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && ['bitAnd16', 'bitOr16', 'bitXor16'].includes(node.callee.name)) {
-      const name = node.callee.name;
+    if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && ['bitAnd16', 'bitOr16', 'bitXor16', 'bitAnd32', 'bitOr32', 'bitXor32'].includes(node.callee.name)) {
+      const name = node.callee.name, width = name.endsWith('32') ? 32 : 16, max = 2 ** width - 1;
       if (node.optional || node.arguments.length !== 2 || node.arguments.some(arg => arg.type === 'SpreadElement'))
         fail(node, `${name} requires two word arguments`);
-      const args = node.arguments.map(arg => {
-        if (arg.type === 'Literal' && typeof arg.value === 'number' && Number.isInteger(arg.value) && arg.value >= 0 && arg.value <= 65535)
+      const useHelper = width === 32 && options.nativeReturnFunctions === true && node.arguments.some(arg => !(arg.type === 'Literal' && typeof arg.value === 'number' && Number.isInteger(arg.value) && arg.value >= 0 && arg.value <= max) && !(arg.type === 'Identifier' && scope.has(arg.name)));
+      const actualArgs = node.arguments.map(arg => {
+        if (arg.type === 'Literal' && typeof arg.value === 'number' && Number.isInteger(arg.value) && arg.value >= 0 && arg.value <= max)
           return expression(arg, scope);
         if (arg.type === 'Identifier' && scope.has(arg.name)) return expression(arg, scope);
-        fail(arg, `${name} requires a 0–65535 integer literal or an immutable function parameter; pass dynamic values through a function parameter`);
+        if (useHelper && arg.type !== 'Literal' && !(arg.type === 'UnaryExpression' && arg.operator === '-' && arg.argument.type === 'Literal')) {
+          const value = expression(arg, scope);
+          if (!['text', 'join', 'username', 'answer', 'boolValue', 'compare'].includes(value.type)) return value;
+        }
+        fail(arg, `${name} requires a 0–${max} integer literal or an immutable function parameter; pass dynamic values through a function parameter`);
       });
+      const args = useHelper ? [{type:'parameter', name:'a'}, {type:'parameter', name:'b'}] : actualArgs;
       ensureBitTable(node);
       const num = value => ({type:'number', value});
       const binary = (operator, left, right) => ({type:'binary', operator, left, right});
       const modulo = (left, right) => ({type:'modulo', left, right});
       const floor = value => ({type:'mathRound', option:'ROUNDDOWN', value});
-      const byte = (value, high) => high ? floor(binary('DIVIDE', value, num(256))) : modulo(value, num(256));
-      const combine = high => {
-        const index = binary('ADD', binary('ADD', binary('MULTIPLY', byte(args[0], high), num(256)), byte(args[1], high)), num(1));
+      const byte = (value, position) => modulo(position ? floor(binary('DIVIDE', value, num(256 ** position))) : value, num(256));
+      const combine = position => {
+        const index = binary('ADD', binary('ADD', binary('MULTIPLY', byte(args[0], position), num(256)), byte(args[1], position)), num(1));
         let result = {type:'listValue', name:bitTableId, variableId:bitTableId, mode:'first', index};
-        const divisor = name === 'bitAnd16' ? 1 : name === 'bitOr16' ? 256 : 65536;
+        const divisor = name.startsWith('bitAnd') ? 1 : name.startsWith('bitOr') ? 256 : 65536;
         if (divisor !== 1) result = floor(binary('DIVIDE', result, num(divisor)));
         return modulo(result, num(256));
       };
-      return binary('ADD', combine(false), binary('MULTIPLY', combine(true), num(256)));
+      let result = combine(0);
+      for (let position = 1; position < width / 8; position++) result = binary('ADD', result, binary('MULTIPLY', combine(position), num(256 ** position)));
+      if (!useHelper) return result;
+      const helperName = `__ctk_${name}_v1`;
+      if (functions.has(helperName) || byName.has(helperName)) fail(node, `Generated function conflicts with existing data: ${helperName}`);
+      if (!generatedReturnFunctions.has(helperName)) generatedReturnFunctions.set(helperName, {name:helperName, parameters:['a', 'b'], returnsValue:true, body:[{type:'returnValue', value:result}]});
+      return {type:'callValue', name:helperName, parameters:['a', 'b'], args:actualArgs};
     }
-    if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && ['bitNot16', 'shiftLeft16', 'shiftRight16'].includes(node.callee.name)) {
-      const name = node.callee.name, count = name === 'bitNot16' ? 1 : 2;
+    if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && ['bitNot16', 'shiftLeft16', 'shiftRight16', 'bitNot32', 'shiftLeft32', 'shiftRight32'].includes(node.callee.name)) {
+      const name = node.callee.name, width = name.endsWith('32') ? 32 : 16, max = 2 ** width - 1, count = name.startsWith('bitNot') ? 1 : 2;
       if (node.optional || node.arguments.length !== count || node.arguments.some(arg => arg.type === 'SpreadElement'))
         fail(node, `${name} requires ${count === 1 ? 'one word argument' : 'a word argument and constant shift count'}`);
       const input = node.arguments[0];
-      if ((input.type === 'Literal' && (typeof input.value !== 'number' || !Number.isInteger(input.value) || input.value < 0 || input.value > 65535)) ||
+      if ((input.type === 'Literal' && (typeof input.value !== 'number' || !Number.isInteger(input.value) || input.value < 0 || input.value > max)) ||
           (input.type === 'UnaryExpression' && input.operator === '-' && input.argument.type === 'Literal'))
-        fail(input, `${name} requires an integer from 0 to 65535`);
+        fail(input, `${name} requires an integer from 0 to ${max}`);
       const value = expression(input, scope);
       if (['text', 'join', 'username', 'answer', 'boolValue', 'compare'].includes(value.type))
-        fail(input, `${name} requires an integer from 0 to 65535`);
-      if (name === 'bitNot16') return { type: 'binary', operator: 'MINUS', left: {type:'number',value:65535}, right: value };
+        fail(input, `${name} requires an integer from 0 to ${max}`);
+      if (name.startsWith('bitNot')) return { type: 'binary', operator: 'MINUS', left: {type:'number',value:max}, right: value };
       const shift = node.arguments[1];
-      if ((shift.type === 'Literal' && (typeof shift.value !== 'number' || !Number.isInteger(shift.value) || shift.value < 0 || shift.value > 15)) ||
+      if ((shift.type === 'Literal' && (typeof shift.value !== 'number' || !Number.isInteger(shift.value) || shift.value < 0 || shift.value >= width)) ||
           (shift.type === 'UnaryExpression' && shift.operator === '-' && shift.argument.type === 'Literal'))
-        fail(shift, `${name} requires an integer shift count from 0 to 15`);
+        fail(shift, `${name} requires an integer shift count from 0 to ${width - 1}`);
       const countValue = expression(shift, scope);
       if (['text', 'join', 'username', 'answer', 'boolValue', 'compare'].includes(countValue.type))
-        fail(shift, `${name} requires an integer shift count from 0 to 15`);
+        fail(shift, `${name} requires an integer shift count from 0 to ${width - 1}`);
       if (shift.type === 'Literal' && shift.value === 0) return value;
       const factor = shift.type === 'Literal' ? {type:'number',value:2 ** shift.value} : {type:'binary',operator:'POWER',left:{type:'number',value:2},right:countValue};
-      if (name === 'shiftLeft16') return {type:'modulo',left:{type:'binary',operator:'MULTIPLY',left:value,right:factor},right:{type:'number',value:65536}};
+      if (name.startsWith('shiftLeft')) return {type:'modulo',left:{type:'binary',operator:'MULTIPLY',left:value,right:factor},right:{type:'number',value:2 ** width}};
       return {type:'mathRound',option:'ROUNDDOWN',value:{type:'binary',operator:'DIVIDE',left:value,right:factor}};
     }
     if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && node.callee.name === 'evenParity8') {
@@ -850,14 +901,18 @@ function parsePlainJavaScript(project, kind, entityId, text, options = {}) {
   };
   const memoryAccess = (memory, address, target, value) => {
     const size = memory.shardSize ?? 32768;
-    let branch = [];
-    for (let start = Math.floor((memory.size - 1) / size) * size; start >= 0; start -= size) {
-      const id = `__ctk_memory_${memory.name}_${Math.floor(start / size)}`;
+    const leaf = shard => {
+      const start = shard * size;
+      const id = `__ctk_memory_${memory.name}_${shard}`;
       const index = {type:'binary', operator:'ADD', left:{type:'binary', operator:'MINUS', left:address, right:{type:'number',value:start}}, right:{type:'number',value:1}};
-      const access = target ? {type:'set', ...target, value:{type:'listValue', name:id, variableId:id, mode:'first', index}} : {type:'replaceListItem', list:{type:'list',name:id,variableId:id}, index, value};
-      branch = [{type:'if', test:{type:'compare', operator:'LT', left:address, right:{type:'number',value:Math.min(start + size, memory.size)}}, then:[access], ...(branch.length ? {else:branch} : {})}];
-    }
-    return {type:'if', test:{type:'compare', operator:'GTE', left:address, right:{type:'number',value:0}}, then:branch};
+      return target ? {type:'set', ...target, value:{type:'listValue', name:id, variableId:id, mode:'first', index}} : {type:'replaceListItem', list:{type:'list',name:id,variableId:id}, index, value};
+    };
+    const tree = (first, end) => {
+      if (end - first === 1) return leaf(first);
+      const middle = Math.floor((first + end) / 2);
+      return {type:'if', test:{type:'compare', operator:'LT', left:address, right:{type:'number',value:middle * size}}, then:[tree(first, middle)], else:[tree(middle, end)]};
+    };
+    return {type:'if', test:{type:'compare', operator:'GTE', left:address, right:{type:'number',value:0}}, then:[{type:'if', test:{type:'compare', operator:'LT', left:address, right:{type:'number',value:memory.size}}, then:[tree(0, Math.ceil(memory.size / size))]}]};
   };
   const statement = (node, scope) => {
     if (node.type === 'VariableDeclaration' && scope.locals) {
@@ -984,7 +1039,7 @@ function parsePlainJavaScript(project, kind, entityId, text, options = {}) {
       const dst = memory(args[0]), dstStart = stable(args[1], dst.size, 'destination start');
       const src = copying ? memory(args[2]) : null;
       const srcStart = copying ? stable(args[3], src.size, 'source start') : null;
-      const count = stable(args[copying ? 4 : 2], 1048576, 'count');
+      const count = stable(args[copying ? 4 : 2], 4194304, 'count');
       const value = copying ? null : stable(args[3], 255, 'value');
       const cursor = scratch(args[copying ? 5 : 4]);
       const temporary = copying ? scratch(args[6]) : null;
@@ -1416,14 +1471,14 @@ function parsePlainJavaScript(project, kind, entityId, text, options = {}) {
         kind,
         id: entityId,
         scripts,
-        ...([...functions.keys()].some(name => !inlineFunctions.has(name))
+        ...([...functions.keys()].some(name => !inlineFunctions.has(name)) || generatedReturnFunctions.size
           ? {
-              functions: [...functions].filter(([name]) => !inlineFunctions.has(name)).map(([name, fn]) => ({
+              functions: [...[...functions].filter(([name]) => !inlineFunctions.has(name)).map(([name, fn]) => ({
                 name,
                 parameters: fn.params,
                 ...(fn.returnsValue ? {returnsValue:true} : {}),
                 body: body(fn.node.body.body, Object.assign(new Set(fn.params), {canReturn:!!fn.returnsValue, locals:fn.locals, activeLocals:new Set()})),
-              })),
+              })), ...generatedReturnFunctions.values()],
             }
           : {}),
       },

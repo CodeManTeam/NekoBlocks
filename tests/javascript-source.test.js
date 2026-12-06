@@ -20,6 +20,31 @@ test('16-bit dynamic shifts generate one evaluation per operand', () => {
   }
 });
 
+test('32-bit unsigned shifts and complement compile and match reference values', () => {
+  const p = project();
+  const source = parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = bitNot32(score); score = shiftLeft32(score, i); score = shiftRight32(score, i); });');
+  const expressions = source.entities[0].scripts[0].body.map(statement => statement.value);
+  let word = 0, count = 0;
+  const evaluate = node => {
+    if (node.type === 'number') return node.value;
+    if (node.type === 'variable') return node.name === 'score' ? word : count;
+    if (node.type === 'mathRound') return Math.floor(evaluate(node.value));
+    if (node.type === 'modulo') return evaluate(node.left) % evaluate(node.right);
+    if (node.type === 'binary') return ({MINUS:(a,b)=>a-b,MULTIPLY:(a,b)=>a*b,DIVIDE:(a,b)=>a/b,POWER:(a,b)=>a**b})[node.operator](evaluate(node.left), evaluate(node.right));
+    throw new Error(`Unexpected ${node.type}`);
+  };
+  for (const value of [0,1,255,65535,0x7fffffff,0x80000000,0xffffffff,0x89abcdef]) for (count=0; count<32; count++) {
+    word=value;
+    assert.equal(evaluate(expressions[0]), (~word) >>> 0);
+    assert.equal(evaluate(expressions[1]), (word << count) >>> 0);
+    assert.equal(evaluate(expressions[2]), word >>> count);
+  }
+  const dynamic = parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = shiftLeft32(random(0, 100), random(0, 31)); });');
+  const output = compileSource(p, dynamic, {scoped:true});
+  assert.equal(Object.values(output.theatre.actors.actor.block_data_json.blocks).filter(block => block.type === 'random').length, 2);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = shiftLeft32(1, 32); });'), /shift count from 0 to 31/);
+});
+
 test('single-return arithmetic functions inline without shared state or repeated arguments', () => {
   const p = project();
   const source = parseJavaScript(p, 'actors', 'actor', 'function combine(a, b) { return (a + 2) * b; } onStart(() => { score = combine(random(0, 10), random(0, 10)); });');
@@ -72,7 +97,11 @@ test('opt-in function locals compile to explicit shared storage and reject recur
   assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'function f(a) { let t = a; return g(a); } function g(a) { return f(a); }', options), /cannot be recursive/);
   assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'function f(a) { if (a > 0) { let t = 1; } return a; }', options), /Function locals must be declared/);
   assert.throws(() => parseJavaScript(p, 'actors', 'actor', code, {nativeReturnFunctions:true}), /Unsupported statement/);
-  assert.throws(() => parseJavaScript(output, 'actors', 'actor', code, options), /conflicts with existing data/);
+  output.variables[locals[0].id].value = 42;
+  const rebuilt = compileSource(output, parseJavaScript(output, 'actors', 'actor', code, options), {scoped:true});
+  assert.equal(rebuilt.variables[locals[0].id].value, 42);
+  delete rebuilt.variables[locals[0].id].__ctk_generated;
+  assert.throws(() => parseJavaScript(rebuilt, 'actors', 'actor', code, options), /conflicts with existing data/);
 });
 
 test('inline list reader evaluates its address once and resolves the original list', () => {
@@ -144,11 +173,82 @@ test('sharded byte memory builds native lists and chooses the correct shard', ()
   for (const i of [0,3,4,7,8,9]) { address = i; byte = i + 40; execute(functions[0].body); result = -1; execute(functions[1].body); assert.equal(result, byte); }
   for (const i of [-1,10]) { address = i; result = -1; execute(functions[1].body); assert.equal(result, -1); }
   assert.throws(() => parseJavaScript(output, 'actors', actorId, 'onStart(() => { readMemoryByte("ram", random(0, 9), result); });', options), /function parameter/);
-  assert.throws(() => createStageProject({...config,compiler:{byteMemories:[{name:'ram',size:100,shardSize:1}]}}, () => code), /at most 64 shards/);
+  assert.throws(() => createStageProject({...config,compiler:{byteMemories:[{name:'ram',size:129,shardSize:1}]}}, () => code), /at most 128 shards/);
   const { compileJavaScriptProject } = require('../src/compiler/javascript-project');
+  output.variables.__ctk_memory_ram_0.value[0] = 123;
   const before = JSON.stringify(output.variables.__ctk_memory_ram_0);
-  assert.throws(() => compileJavaScriptProject(output, [{kind:'actors',id:actorId,source:code}], options), /conflicts with existing data/);
+  const rebuilt = compileJavaScriptProject(output, [{kind:'actors',id:actorId,source:code}], options);
+  assert.equal(JSON.stringify(rebuilt.variables.__ctk_memory_ram_0), before);
+  assert.equal(rebuilt.variable_order.filter(id => id === '__ctk_memory_ram_0').length, 1);
+  assert.throws(() => compileJavaScriptProject(output, [{kind:'actors',id:actorId,source:code}], {byteMemories:[{name:'ram',size:9,shardSize:4}]}), /conflicts/);
+  delete rebuilt.variables.__ctk_memory_ram_0.__ctk_generated;
+  assert.throws(() => compileJavaScriptProject(rebuilt, [{kind:'actors',id:actorId,source:code}], options), /conflicts/);
+  const partial = structuredClone(output);
+  delete partial.variables.__ctk_memory_ram_1;
+  assert.throws(() => compileJavaScriptProject(partial, [{kind:'actors',id:actorId,source:code}], options), /conflicts/);
+  const invalid = structuredClone(output);
+  invalid.variables.__ctk_memory_ram_0.value[1] = 256;
+  assert.throws(() => compileJavaScriptProject(invalid, [{kind:'actors',id:actorId,source:code}], options), /conflicts/);
   assert.equal(JSON.stringify(output.variables.__ctk_memory_ram_0), before);
+});
+
+test('byte memory supports more than one MiB and rejects over-budget configuration', () => {
+  const { createStageProject } = require('../src/project/stage-project');
+  const { validateCompilerOptions } = require('../src/compiler/javascript-project');
+  const config = {version:1,compiler:{byteMemories:[{name:'ram',size:1048577,shardSize:100000}]},scenes:[{name:'Scene',actors:[{name:'Actor',file:'a.js'}]}]};
+  const built = createStageProject(config, () => 'let result = 0; function read(a) { readMemoryByte("ram", a, result); } onStart(() => { read(1048576); });');
+  assert.equal(built.variables.__ctk_memory_ram_10.value.length, 48577);
+  assert.doesNotThrow(() => validateCompilerOptions({byteMemories:[{name:'ram',size:4194304}]}));
+  assert.throws(() => validateCompilerOptions({byteMemories:[{name:'ram',size:4194305}]}), /Invalid byte memory/);
+});
+
+test('byte-memory dispatch depth remains logarithmic in shard count', () => {
+  const { createStageProject } = require('../src/project/stage-project');
+  const options = {byteMemories:[{name:'ram',size:128,shardSize:1}]};
+  const code = 'let result = 0; function read(a) { readMemoryByte("ram", a, result); } onStart(() => { read(1); });';
+  const config = {version:1,compiler:options,scenes:[{name:'Scene',actors:[{name:'Actor',file:'a.js'}]}]};
+  const project = createStageProject(config, () => code);
+  const actorId = Object.keys(project.theatre.actors)[0];
+  const program = parseJavaScript(project, 'actors', actorId, code, options);
+  const depth = node => node.type === 'if' ? 1 + Math.max(0, ...(node.then || []).map(depth), ...(node.else || []).map(depth)) : 0;
+  assert.equal(depth(program.entities[0].functions[0].body[0]), 9);
+});
+
+test('expression memory read dispatches across shards and evaluates the address once', () => {
+  const { createStageProject } = require('../src/project/stage-project');
+  const options = {nativeReturnFunctions:true, byteMemories:[{name:'ram',size:10,shardSize:4}]};
+  const code = 'let result = 0; onStart(() => { result = memoryByte("ram", random(0, 9)); result = memoryByte("ram", result); });';
+  const config = {version:1,compiler:options,scenes:[{name:'Scene',actors:[{name:'Actor',file:'a.js'}]}]};
+  const project = createStageProject(config, () => code);
+  const actorId = Object.keys(project.theatre.actors)[0];
+  const source = parseJavaScript(project, 'actors', actorId, code, options);
+  const helpers = source.entities[0].functions.filter(fn => fn.name === '__ctk_memoryByte_ram_v1');
+  assert.equal(helpers.length, 1);
+  const blocks = Object.values(project.theatre.actors[actorId].block_data_json.blocks);
+  assert.equal(blocks.filter(block => block.type === 'random').length, 1);
+  assert.equal(blocks.filter(block => block.type === 'procedures_2_callreturn').length, 2);
+  assert.equal(blocks.filter(block => block.type === 'lists_get_value').length, 3);
+  const data = [[10,11,12,13],[14,15,16,17],[18,19]];
+  let address = 0;
+  const evalNode = node => {
+    if (node.type === 'number') return node.value;
+    if (node.type === 'parameter') return address;
+    if (node.type === 'binary') return node.operator === 'ADD' ? evalNode(node.left) + evalNode(node.right) : evalNode(node.left) - evalNode(node.right);
+    if (node.type === 'compare') return node.operator === 'GTE' ? evalNode(node.left) >= evalNode(node.right) : evalNode(node.left) < evalNode(node.right);
+    if (node.type === 'listValue') return data[Number(node.variableId.at(-1))][evalNode(node.index) - 1];
+    throw new Error(`Unexpected ${node.type}`);
+  };
+  const execute = body => {
+    for (const node of body) {
+      if (node.type === 'returnValue') return evalNode(node.value);
+      if (node.type === 'if') return execute(evalNode(node.test) ? node.then : node.else);
+    }
+  };
+  for (address = -1; address <= 10; address++) assert.equal(execute(helpers[0].body), address < 0 || address >= 10 ? 0 : address + 10);
+  assert.throws(() => parseJavaScript(project, 'actors', actorId, 'onStart(() => { result = memoryByte("ram", 1); });', {byteMemories:options.byteMemories}), /nativeReturnFunctions/);
+  assert.throws(() => parseJavaScript(project, 'actors', actorId, 'onStart(() => { result = memoryByte("missing", 1); });', options), /Unknown byte memory/);
+  assert.throws(() => parseJavaScript(project, 'actors', actorId, 'onStart(() => { result = memoryByte("ram", 1.5); });', options), /integer/);
+  assert.throws(() => parseJavaScript(project, 'actors', actorId, 'function __ctk_memoryByte_ram_v1() {} onStart(() => { result = memoryByte("ram", 1); });', options), /conflicts/);
 });
 
 test('dynamic sharded fill and overlapping copy preserve boundaries', () => {
@@ -234,6 +334,48 @@ test('16-bit bitwise functions combine byte lookups and reject unstable inputs',
   assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = bitAnd16(score, 1); });'), /immutable function parameter/);
   assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = bitAnd16(random(0, 65535), 1); });'), /immutable function parameter/);
   assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = bitAnd16(65536, 1); });'), /0–65535/);
+});
+
+test('32-bit bitwise operations combine four byte lookups with unsigned results', () => {
+  const p = project();
+  const source = parseJavaScript(p, 'actors', 'actor', 'function compute(a, b) { score = bitAnd32(a, b); score = bitOr32(a, b); score = bitXor32(a, b); } onStart(() => { compute(score, i); });');
+  const table = source.variables.find(v => v.id === '__ctk_bit8_table_v1').initial;
+  const expressions = source.entities[0].functions[0].body.map(statement => statement.value);
+  let a = 0, b = 0;
+  const evaluate = node => {
+    if (node.type === 'number') return node.value;
+    if (node.type === 'parameter') return node.name === 'a' ? a : b;
+    if (node.type === 'listValue') return table[evaluate(node.index) - 1];
+    if (node.type === 'modulo') return evaluate(node.left) % evaluate(node.right);
+    if (node.type === 'mathRound') return Math.floor(evaluate(node.value));
+    if (node.type === 'binary') return ({ADD:(x,y)=>x+y,MULTIPLY:(x,y)=>x*y,DIVIDE:(x,y)=>x/y})[node.operator](evaluate(node.left), evaluate(node.right));
+    throw new Error(`Unexpected ${node.type}`);
+  };
+  let state = 0x12345678;
+  for (let i = 0; i < 10000; i++) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0; a = state;
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0; b = state;
+    assert.equal(evaluate(expressions[0]), (a & b) >>> 0);
+    assert.equal(evaluate(expressions[1]), (a | b) >>> 0);
+    assert.equal(evaluate(expressions[2]), (a ^ b) >>> 0);
+  }
+  const output = compileSource(p, source, {scoped:true});
+  assert.equal(Object.values(output.theatre.actors.actor.block_data_json.blocks).filter(block => block.type === 'lists_get_value').length, 12);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = bitAnd32(random(0, 10), 1); });'), /immutable function parameter/);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = bitOr32(4294967296, 1); });'), /0–4294967295/);
+});
+
+test('optional native return helper evaluates dynamic 32-bit operands once', () => {
+  const p = project();
+  const options = {nativeReturnFunctions:true};
+  const source = parseJavaScript(p, 'actors', 'actor', 'onStart(() => { score = bitAnd32(random(0, 100), random(0, 100)); score = bitAnd32(score, 7); });', options);
+  assert.equal(source.entities[0].functions.filter(fn => fn.name === '__ctk_bitAnd32_v1').length, 1);
+  const output = compileSource(p, source, {scoped:true});
+  const blocks = Object.values(output.theatre.actors.actor.block_data_json.blocks);
+  assert.equal(blocks.filter(block => block.type === 'random').length, 2);
+  assert.equal(blocks.filter(block => block.type === 'procedures_2_callreturn').length, 2);
+  assert.equal(blocks.filter(block => block.type === 'procedures_2_return_value').length, 1);
+  assert.throws(() => parseJavaScript(p, 'actors', 'actor', 'function __ctk_bitAnd32_v1() {} onStart(() => { score = bitAnd32(score, 1); });', options), /conflicts/);
 });
 
 test('16-bit dynamic shifts match unsigned word results across all inputs', () => {

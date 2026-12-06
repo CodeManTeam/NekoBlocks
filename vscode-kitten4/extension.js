@@ -437,10 +437,14 @@ class Provider {
   }
   async runWorkFromUri(uri) {
     if (!uri) throw new Error('请先打开 work.json 项目');
-    const project = compileSaved(vscode, loadTool, uri);
+    if (uri.scheme !== 'file') throw new Error('work.json 必须是本地文件');
+    if (!this.autoBuild) throw new Error('项目构建服务不可用');
+    const build = await this.autoBuild.buildNow(uri.fsPath);
+    if (!build.ok) throw new Error(`项目构建失败，未打开旧产物：${build.error}`);
+    const project = JSON.parse(fs.readFileSync(build.output, 'utf8').replace(/^\uFEFF/, ''));
     await this.openWorkPreview(project, uri);
     vscode.window.showInformationMessage(
-      '已构建 work.json 临时预览，未写入作品文件。',
+      `正在预览本次构建产物：${build.output}`,
     );
   }
   async exportWork() {

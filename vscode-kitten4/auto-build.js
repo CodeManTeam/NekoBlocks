@@ -130,6 +130,7 @@ function createAutoBuild(vscode, loadTool) {
         throw new Error('dist/work.bcm4 没有匹配的项目构建清单，或已被外部修改；自动构建不会覆盖它');
       publishBuild(writer, output, project, stateFile, currentDigest);
       show('$(check) Kitten4 已构建', output);
+      return {ok:true, output};
     } catch (error) {
       const artifact = path.join(path.dirname(config), 'dist', 'work.bcm4');
       let suffix = '尚无可运行产物';
@@ -149,6 +150,7 @@ function createAutoBuild(vscode, loadTool) {
           : '$(error) 构建失败，已有文件未更改';
       show(label, `${config}\n${suffix}。\n${error.message}`);
       vscode.window.showErrorMessage(`Kitten4 自动构建失败：${error.message}；${suffix}。`);
+      return {ok:false, error:error.message};
     }
   }
   function onFileSaved(savedPath) {
@@ -162,6 +164,11 @@ function createAutoBuild(vscode, loadTool) {
   function onSave(document) {
     if (document.uri?.scheme === 'file') onFileSaved(document.uri.fsPath);
   }
-  return { onSave, onFileSaved, dispose() { disposed = true; status.dispose(); }, whenIdle: () => pending };
+  function buildNow(config) {
+    const result = pending.then(() => build(path.resolve(config)));
+    pending = result.then(() => undefined, () => undefined);
+    return result;
+  }
+  return { onSave, onFileSaved, buildNow, dispose() { disposed = true; status.dispose(); }, whenIdle: () => pending };
 }
 module.exports = { createAutoBuild, findProject };
