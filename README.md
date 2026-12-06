@@ -1,4 +1,4 @@
-# Code to Kitten
+# NekoBlocks
 
 使用受限 JavaScript 编写 Kitten4 角色或场景脚本，将其编译成可在 Kitten4 编辑器中查看和修改的原生积木；也可管理作品属性、变量、角色和素材。
 

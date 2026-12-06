@@ -1,6 +1,6 @@
 # work.json 创建作品
 
-`work.json` 把作品、场景、角色与初始数据放在同一份配置中，无需提供已有 `.bcm4`。先从 Code to Kitten 工具目录创建项目，再编译：
+`work.json` 把作品、场景、角色与初始数据放在同一份配置中，无需提供已有 `.bcm4`。先从 NekoBlocks 工具目录创建项目，再编译：
 
 ```powershell
 node src/cli/work-project-cli.js init MyProject

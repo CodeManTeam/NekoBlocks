@@ -156,7 +156,7 @@ node src/cli/work-project-cli.js build 'F:\NewSystem\Desktop\项目\MyKittenProj
 
 ## 常见问题
 
-- **提示找不到工具目录**：检查 `kitten4.toolkitPath` 指向包含 `src` 和 `package.json` 的 Code to Kitten 工具目录，并在该目录运行 `npm install`。
+- **提示找不到工具目录**：检查 `kitten4.toolkitPath` 指向包含 `src` 和 `package.json` 的 NekoBlocks 工具目录，并在该目录运行 `npm install`。
 - **提示请先保存项目文件**：保存 `work.json` 和所有参与构建的源码后重试。
 - **提示先打开作品**：确认当前脚本的 `file` 已写入其上级项目的 `work.json`，并且配置已保存；否则运行命令会按已有 `.bcm4` 工作流处理。
 - **无法连接编辑器**：启动 Kitten4 服务，检查 `kitten4.editorUrl` 与服务地址。
